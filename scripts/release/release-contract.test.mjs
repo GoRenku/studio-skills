@@ -8,7 +8,6 @@ import {
   PLUGIN_VERSION_MANIFESTS,
   REQUIRED_RELEASE_FILE,
   assertReleaseTagAtHead,
-  betaPushRefspec,
   bumpSemver,
   compareSemver,
   githubReleaseCreateArgs,
@@ -103,15 +102,13 @@ test('release validation requires an annotated tag at the manifest commit', () =
   assert.equal(assertReleaseTagAtHead('v0.1.0', root).version, '0.1.0');
 });
 
-test('GitHub Release exists before the non-force beta fast-forward', () => {
-  const commit = 'a'.repeat(40);
-  assert.deepEqual(githubReleaseCreateArgs('v0.2.0').slice(0, 3), [
+test('the GitHub Release is created from the verified tag', () => {
+  assert.deepEqual(githubReleaseCreateArgs('v0.2.0').slice(0, 4), [
     'release',
     'create',
     'v0.2.0',
+    '--verify-tag',
   ]);
-  assert.equal(betaPushRefspec(commit), `${commit}:refs/heads/beta`);
-  assert.doesNotMatch(betaPushRefspec(commit), /force/);
 });
 
 test('release tooling cannot write or trigger the Studio repository', () => {

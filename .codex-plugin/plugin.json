@@ -1,7 +1,7 @@
 {
   "name": "renku",
   "version": "0.5.1",
-  "description": "Renku filmmaking skills for screenplay development, and movie-making workflows.",
+  "description": "Renku filmmaking skills, with Renku on your computer, in Renku Cloud, or both.",
   "author": {
     "name": "Kerem Karatal"
   },
@@ -19,7 +19,7 @@
   "interface": {
     "displayName": "Renku",
     "shortDescription": "Movie-making skills for writers and filmmakers.",
-    "longDescription": "Renku is a filmmaking skills library for Codex and Claude Code. Its screenplay skills can reconstruct editor-ready FDX from a screenplay PDF or help writers develop and persist screenplay stories, scenes, and dialogue in Renku Studio.",
+    "longDescription": "Renku is a filmmaking skills library for Codex and Claude Code. It works with Renku installed on your computer, with Renku Cloud at app.gorenku.com, or with both: the agent works wherever the film you pick lives. To use Renku Cloud, sign in once when your app asks.",
     "developerName": "Kerem Karatal",
     "category": "Video / Media",
     "capabilities": [

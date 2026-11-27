@@ -59,33 +59,34 @@ Also listed on [skills.sh](https://skills.sh/gorenku/studio-skills).
 
 Renku Cloud runs Renku Studio for you at `https://app.gorenku.com`, so nothing
 Renku-specific is installed on your computer. It is for Codex and Claude Code,
-in their desktop apps or CLIs; chat apps are not supported.
+in their desktop apps or CLIs.
 
-The **Renku Cloud** plugin (`renku-cloud`) carries every skill file, the same
-as the local plugin; your agent reads them on your computer. Its MCP server is
-the web address `https://app.gorenku.com/mcp`, in Codex and Claude Code; the
-local plugin gives Codex the `renku studio mcp` program and Claude none. Every
-release publishes it to the generated repository
-[GoRenku/renku-cloud-plugin](https://github.com/GoRenku/renku-cloud-plugin),
-which you add in the app:
+There is one Renku plugin, `renku`, for Renku on your computer, Renku Cloud,
+or both. It carries every skill file and the Renku Cloud connection,
+`renku-cloud` at `https://app.gorenku.com/mcp`; in Codex it also carries the
+local review panel connection, switched off until Renku's setup switches it on.
+Every release publishes it to the generated repository
+[GoRenku/renku-plugin](https://github.com/GoRenku/renku-plugin):
 
-- **Claude app or claude.ai:** Customize → Plugins → Add → Add marketplace,
-  `GoRenku/renku-cloud-plugin`; add Renku Cloud; on its Connectors tab select
-  Add, then Connect, and sign in with your invited email.
+- **Renku on your computer:** setup adds the plugin. To add Renku Cloud, run
+  `renku cloud sign-in`, or ask your agent to use Renku Cloud.
+- **Claude app or claude.ai:** Plugins → Add → Add marketplace,
+  `GoRenku/renku-plugin`; add Renku; on its Connectors tab select Connect and
+  sign in with your invited email.
 - **ChatGPT app (Codex):** Settings → Manage plugins, skills, and MCPs → Add →
-  Add a marketplace, Source `GoRenku/renku-cloud-plugin`; install Renku Cloud;
-  select Connect when asked and sign in.
+  Add a marketplace, Source `GoRenku/renku-plugin`; install Renku; sign in to
+  Renku Cloud when the app asks.
 
-[Renku plugins](docs/renku-plugins.md) describes how both plugins are built,
-installed, signed in to and updated in each app. Only one Renku plugin is
-installed at a time.
+[The Renku plugin](docs/renku-plugins.md) describes how it is built,
+installed, signed in to and updated in each app.
 
-Renku Cloud keeps the project, its files, Studio and the panels; your agent
-keeps doing the real work on your computer, with its own programs and
-scripts. Every skill has a **Renku Cloud** section that says what changes:
+Every skill opens with a **Where Renku Runs** section: the agent works where
+the film you pick lives, on your computer or in Renku Cloud, and asks which
+film when both places are there. Renku Cloud keeps the project, its files,
+Studio and the panels; your agent keeps doing the real work on your computer,
+with its own programs and scripts. Every skill's **Renku Cloud** section says
+what changes there:
 
-- Until you sign in, a skill from the Renku Cloud plugin tells you how and
-  stops; it never uses a Renku installed on your computer.
 - Renku commands run through the `renku_command` tool, many in one batch. A
   script that ran `renku` becomes a local script, a batch and a local script.
 - The agent's working documents stay on your computer. Files go up with one
@@ -105,10 +106,10 @@ whole flow. Your personal model notes live in Renku Cloud; the agent reads and
 writes them with `renku generation models guide show|write`.
 
 Maintainers assemble the installable plugin and its marketplace files with
-`pnpm build:cloud-plugin` (output in `dist/renku-cloud-marketplace/`), try it
-in Codex with `pnpm codex:cloud`, and check the cloud sections with
-`pnpm eval:cloud` (see [Agent evals in Renku Cloud](#agent-evals-in-renku-cloud)).
-`pnpm release` publishes the same build to GoRenku/renku-cloud-plugin with the
+`pnpm build:plugin` (output in `dist/renku-marketplace/`), try it in Codex
+with `pnpm codex:dev`, and check the cloud sections with `pnpm eval:cloud`
+(see [Agent evals in Renku Cloud](#agent-evals-in-renku-cloud)).
+`pnpm release` publishes the same build to GoRenku/renku-plugin with the
 deploy key named in `.env` (see `.env.example`).
 
 ## Relationship to Studio
@@ -123,8 +124,8 @@ Renku Cloud, through the `renku_command` tool.
 How the plugins are installed and refreshed, and how generation review is
 routed, is described in
 [Plugin installation and review routing](docs/plugin-installation-and-review-routing.md).
-Which files each plugin uses in Codex and Claude Code, locally and in Renku
-Cloud, is in [Renku plugins](docs/renku-plugins.md).
+Which files the plugin uses in Codex and Claude Code, on the computer and in
+Renku Cloud, is in [The Renku plugin](docs/renku-plugins.md).
 
 ## Install skills for other agents
 
@@ -200,10 +201,11 @@ before generating. For the exact command sequence, see the
 
 - `skills/`: skill instructions (`SKILL.md`) and supporting references, samples,
   scripts, evaluations, and agent metadata where needed.
-- `.codex-plugin/` and `.agents/plugins/`: Codex plugin and marketplace manifests.
-- `.claude-plugin/`: Claude Code plugin and marketplace manifests.
-- `.codex-plugin-cloud/`, `.claude-plugin-cloud/` and `cloud.mcp.json`: the
-  Renku Cloud plugin variant, assembled by `scripts/build-cloud-plugin.mjs`.
+- `.codex-plugin/` and `.claude-plugin/`: the plugin's manifests for Codex and
+  Claude Code.
+- `cloud.mcp.json` and `local.mcp.json`: the Renku Cloud connection and Codex's
+  local panel connection, which `scripts/build-plugin.mjs` turns into each
+  app's connection file.
 - `scripts/`: repository validation and maintainer release tooling;
   `scripts/cloud-evals/` holds the Renku Cloud agent evals.
 - `docs/`: technical integration notes.
@@ -212,22 +214,19 @@ before generating. For the exact command sequence, see the
 
 Codex runs a plugin from its own copy, made at install, so edits here reach
 Codex only after a refresh. These commands use Codex's public plugin commands
-and need a personal marketplace named `renku-local`
-(`~/.agents/plugins/marketplace.json`) whose `renku` plugin points at this
-folder.
+and its settings requests.
 
 | Command | Purpose |
 | --- | --- |
-| `pnpm codex:local` | Refresh Codex's copy of the Renku plugin from this folder and switch to it; removes Renku Cloud. |
-| `pnpm codex:cloud` | Build the Renku Cloud plugin, then refresh and switch to it; removes the local plugin. |
-| `pnpm codex:watch` | Refresh whichever of the two is installed each time a skill or plugin file changes. |
+| `pnpm codex:dev` | Build the plugin as `renku@renku-dev`, copy it into Codex, and switch on both of its connections. |
+| `pnpm codex:watch` | Refresh `renku@renku-dev` each time a skill or plugin file changes. |
 
-Only one Renku plugin is installed at a time: both name their MCP server
-`renku` and carry the same skills. After a refresh, start a new Codex chat;
-restart the Codex desktop app if it still shows the old skills. The cloud
-plugin takes only files git knows about, so `git add` a new skill file first.
-When `renku` is linked to a Studio checkout, Studio changes need only a Studio
-build and a new chat, not a refresh.
+Both refuse while another plugin named `renku` is installed, such as the one
+Renku's setup adds, because Codex would list every skill twice; remove it with
+`codex plugin remove renku@renku` first. After a refresh, start a new Codex
+chat. The build takes only files git knows about, so `git add` a new skill file
+first. When `renku` is linked to a Studio checkout, Studio changes need only a
+Studio build and a new chat, not a refresh.
 
 ## Validation
 
@@ -240,7 +239,7 @@ installation is needed.
 | `pnpm test` | Validate media-generation skills, image/video prompt guides, media-purpose evaluations, and run supporting-script and release-tool tests. |
 | `pnpm test:media-generation` | Run the media-generation checks without the release-tool tests. |
 | `pnpm release:test` | Test release tooling only; does not create or publish a release. |
-| `pnpm build:cloud-plugin` | Assemble the Renku Cloud plugin in `dist/renku-cloud-marketplace/`; check it with `claude plugin validate`. |
+| `pnpm build:plugin` | Assemble the Renku plugin in `dist/renku-marketplace/`; check it with `claude plugin validate --strict`. |
 | `pnpm eval:cloud` | Run the agent evals in Renku Cloud; uses model time, so run on demand and before a release. |
 
 These checks do not evaluate every creative workflow. Review affected skill
@@ -251,9 +250,10 @@ maintainer responsibilities.
 ### Agent evals in Renku Cloud
 
 `pnpm eval:cloud` runs Claude Code (`claude -p`) and the Codex CLI
-(`codex exec`) with the Renku Cloud plugin against a local Renku Cloud: the
+(`codex exec`) with the Renku plugin against a local Renku Cloud: the
 Studio checkout's Renku Cloud Worker run locally and a fake media provider, on
-loopback with no sign-in. Each case in `scripts/cloud-evals/cases/` names the design
+loopback with no sign-in. The agents run without a working `renku` command, as
+on a Renku Cloud user's computer. Each case in `scripts/cloud-evals/cases/` names the design
 cases it proves, its apps, its starting project, the person's request and its
 checks. Pass or fail comes from the project afterwards and the recorded Renku
 and provider calls, never from the transcript.

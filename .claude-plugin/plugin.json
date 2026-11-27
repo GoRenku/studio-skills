@@ -1,11 +1,12 @@
 {
   "name": "renku",
-  "description": "Claude Code plugin library for filmmaking skills. Includes screenplay drafting with persisted Renku Studio screenplay JSON, story arcs, cast, locations, formal scene settings, action, narration, and dialogue.",
+  "description": "Renku filmmaking skills for screenplays, casting, locations, shot planning, previs and media, with Renku on your computer, in Renku Cloud at app.gorenku.com, or both. To use Renku Cloud, connect it on the plugin's Connectors tab (or with /mcp in Claude Code) and sign in with your invited email.",
   "version": "0.5.1",
   "author": {
     "name": "Kerem Karatal"
   },
   "license": "MIT",
-  "homepage": "https://github.com/GoRenku/studio-skills",
-  "repository": "https://github.com/GoRenku/studio-skills"
+  "homepage": "https://gorenku.com/renku-plugins/",
+  "repository": "https://github.com/GoRenku/renku-plugin",
+  "mcpServers": "./claude.mcp.json"
 }

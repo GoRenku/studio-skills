@@ -12,12 +12,10 @@ export const repositoryRoot = path.resolve(
 export const PLUGIN_VERSION_MANIFESTS = Object.freeze([
   '.codex-plugin/plugin.json',
   '.claude-plugin/plugin.json',
-  '.codex-plugin-cloud/plugin.json',
-  '.claude-plugin-cloud/plugin.json',
 ]);
 
 /**
- * The oldest Renku Cloud plugin release that still works with Renku Cloud, or
+ * The oldest Renku plugin release that still works with Renku Cloud, or
  * null. Only `pnpm release:<bump> -- --required` writes it; Renku Cloud reads
  * it from the skills it is deployed with.
  */
@@ -231,13 +229,6 @@ export function assertReleaseTagAtHead(tag, root = repositoryRoot) {
     throw new Error(`SKILLS_RELEASE015 Tag ${tag} does not point to HEAD.`);
   }
   return { version, commit };
-}
-
-export function betaPushRefspec(commit) {
-  if (!/^[0-9a-f]{40}$/.test(commit)) {
-    throw new Error(`SKILLS_RELEASE016 Invalid release commit: ${commit}`);
-  }
-  return `${commit}:refs/heads/beta`;
 }
 
 export function githubReleaseCreateArgs(tag) {

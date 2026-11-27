@@ -1,30 +1,25 @@
-# Renku Plugins For Codex And Claude Code
+# The Renku Plugin For Codex And Claude Code
 
-Renku has two plugins. Both carry the one set of skills in this repository's
-`skills/` folder:
+Renku has one plugin, `renku`. It carries this repository's skills and works
+with Renku installed on the person's computer, with Renku Cloud at
+`https://app.gorenku.com`, or with both in the same session. Nobody installs or
+removes a plugin to switch between them (studio plan 0269, ADR 0145).
 
-- **`renku`** is for Renku installed on the person's computer.
-- **`renku-cloud`** is for Renku Cloud at `https://app.gorenku.com`, where
-  nothing Renku-specific is installed on the computer.
-
-Each plugin is installed in two AI apps, Codex and Claude Code. This document
-covers the four cases (two plugins, two apps): what each app reads, the files
-in this repository each case uses, how each is built, installed, signed in
-and updated, and what is not built yet.
-
-Checked on 2026-11-15 with `codex-cli 0.167.0` and Claude Code 2.1.317, and
-updates checked on 2026-11-19 with `codex-cli 0.169.0-alpha.11.1` and Claude
-Code 2.1.326; see [What has been tried](#what-has-been-tried).
+The plugin is installed in two AI apps, Codex and Claude Code. This document
+covers what each app reads, the files in this repository, how the plugin is
+built, installed, signed in and updated, and what has been tried.
 
 ## Words Used Here
 
 | Word | Meaning |
 |---|---|
-| Plugin | A folder an AI app installs: the skills, a manifest, and optionally a connection file. |
-| Manifest | The plugin's `plugin.json`: its name, version and description, and for Codex where its skills and connection file are. |
-| Connection file | A `*.mcp.json` file naming the MCP server the app starts or connects to. |
+| Plugin | A folder an AI app installs: the skills, a manifest, and the connection files. |
+| Manifest | The plugin's `plugin.json`: its name, version and description, and where its skills and connection file are. |
+| Connection | An MCP server the plugin names. The app starts it (`stdio`) or connects to it (`http`). |
+| Connection file | A `*.mcp.json` file naming the plugin's connections. |
 | Marketplace | A list file saying which plugins can be installed from a folder or Git repository. Both apps call it a marketplace. |
-| Install id | `<plugin>@<marketplace>`, the name the install command takes, for example `renku@renku`. |
+| Install id | `<plugin>@<marketplace>`, the name the install command takes: `renku@renku`. |
+| Switch | Codex's per-plugin setting `[plugins."renku@renku".mcp_servers.<connection>] enabled`, which turns one connection on or off without turning off the plugin. |
 
 ## What Each App Reads
 
@@ -36,328 +31,182 @@ never read.
 | Marketplace file | `<root>/.agents/plugins/marketplace.json` | `<root>/.claude-plugin/marketplace.json` |
 | Manifest | `<plugin folder>/.codex-plugin/plugin.json` | `<plugin folder>/.claude-plugin/plugin.json` |
 | Skills | The folder the manifest's `skills` names (`./skills/`) | `<plugin folder>/skills/`, found without being named |
-| Connection | The file the manifest's `mcpServers` names | The file the manifest's `mcpServers` names; none when it names none |
-| Add a marketplace | `codex plugin marketplace add <folder, owner/repo[@ref] or Git URL> [--ref <ref>]` | `claude plugin marketplace add <folder, owner/repo[#ref] or Git URL>` |
-| Add a marketplace in the app | ChatGPT desktop app (ChatGPT on the web cannot add a marketplace): Settings → Manage plugins, skills, and MCPs → Add → Add a marketplace (Source: `owner/repo`, Git URL or folder; optional Git ref) | claude.ai in a web browser (Customize → Plugins): Add → Add marketplace (`owner/repo` or repository URL). This adds only the marketplace, listed under the repository's name; each plugin is then added from the plugin list. Plugins on the Claude account reach the desktop app's Code tab and a terminal `claude`. Adding a plugin in the Claude desktop app's own Plugins page, or from the Code tab's **+** → **Add plugins**, installs it into Claude Code on that computer only, marked **Installed locally**. |
-| Install a plugin | `codex plugin add <plugin>@<marketplace>` | `claude plugin install <plugin>@<marketplace>` (user scope by default) |
-| Sign in to a connection | `codex mcp login <server>`, or the app asks | `/mcp` in a session, or `claude mcp login <server>` |
-| Remove a plugin | `codex plugin remove <plugin>@<marketplace>` | `claude plugin uninstall <plugin>@<marketplace>` |
-| Remove a marketplace | `codex plugin marketplace remove <marketplace>`. The ChatGPT app can uninstall a plugin but has no way to remove a marketplace. | `claude plugin marketplace remove <marketplace>` (also removes its plugins) |
-| Desktop app and CLI | The ChatGPT desktop app's Codex uses the plugins the `codex` CLI installs. Renku's installer relies on this. | The desktop app's local Code sessions and the terminal `claude` read the same settings, so a user-scope plugin installed in one is available in the other. |
-| Installed copy | Codex keeps a snapshot of a Git marketplace (`~/.codex/.tmp/marketplaces/<marketplace>/`) and copies the plugin at install (`~/.codex/plugins/cache/<marketplace>/<plugin>/<version>/`). | Claude reads a folder marketplace in place and clones a Git one (`~/.claude/plugins/marketplaces/<marketplace>/`), and copies the plugin at install (`~/.claude/plugins/cache/<marketplace>/<plugin>/<version>/`). |
+| Connection file | The file the manifest's `mcpServers` names: `codex.mcp.json` | The file the manifest's `mcpServers` names: `claude.mcp.json` |
+| Add a marketplace | `codex plugin marketplace add <folder, owner/repo[@ref] or Git URL>` | `claude plugin marketplace add <folder, owner/repo[#ref] or Git URL>` |
+| Add a marketplace in the app | ChatGPT desktop app: Settings → Manage plugins, skills, and MCPs → Add → Add a marketplace. ChatGPT on the web cannot add one. | The Plugins page on claude.ai or in the Claude desktop app: Add → Add marketplace. A plugin added there is saved to the Claude account and reaches Cowork, the desktop app's Code tab and a terminal `claude` (as `renku@synced`). |
+| Install a plugin | `codex plugin add renku@renku` | `claude plugin install renku@renku` (user scope by default) |
+| Sign in to a connection | `codex mcp login renku-cloud`, or Authenticate in the ChatGPT app | `/mcp` in a session, or `claude mcp login plugin:renku:renku-cloud` |
+| Remove a plugin | `codex plugin remove renku@renku` | `claude plugin uninstall renku@renku` |
+| One name, two copies | Two plugins with the same skills both list them; only one Renku plugin is installed. | The same plugin name from two origins loads once: an installed marketplace copy wins over the account's synced copy. |
 
-A plugin's folder can hold one manifest per app, so two plugins can never
-share a folder:
+## What The Plugin Holds
 
-- **Claude Code:** when the folder has `.claude-plugin/plugin.json`, that file
-  is the manifest. A marketplace entry cannot give the same folder a
-  different connection.
-- **Codex:** a marketplace entry names a plugin folder and nothing else; the
-  manifest and connection are read from that folder.
+| Part | Codex | Claude Code |
+|---|---|---|
+| Skills | every skill in `skills/` | the same |
+| `renku-cloud` connection | `https://app.gorenku.com/mcp`, with the plugin version in `http_headers` | the same address, with `headersHelper: cat renku-plugin-version.json` |
+| `renku` connection | `renku studio mcp` on the computer, for the review panels, shipped with `"enabled": false` | none: Claude runs `renku` commands in the terminal and shows no panels |
 
-## How The Skills Reach Renku
+The skills load whether or not the person signs in to Renku Cloud. Each
+skill's **Where Renku Runs** section tells the agent where to work:
 
-**Renku on the computer.** The skills run `renku …` commands in the
-terminal, in both apps. Codex also starts one local MCP server,
-`renku studio mcp`, for its generation review panels, which only the Codex
-desktop app shows. Claude Code shows no such panels, so the `renku` plugin
-gives Claude no connection at all.
+- Renku Cloud is available when the Renku Cloud tools (`renku_command`,
+  `renku_upload`, `renku_download`, `renku_view`, `renku_guide`) are present.
+  The computer is available when the `renku` command runs.
+- With one place, the agent uses it and doesn't mention the other. With both,
+  it works where the film the person names lives. When they name none, it
+  reads the current film in each place (`project current --json`) and asks
+  which one.
+- When the person asks for Renku Cloud and its tools are missing, the agent
+  runs `renku cloud sign-in` on a computer with Renku, or gives the app's
+  Connect steps.
+- While working on the computer, it doesn't bring up Renku Cloud unless asked.
 
-**Renku Cloud.** There is no `renku` command on the computer. The skills reach
-Renku only through the MCP server at `https://app.gorenku.com/mcp`, which has
-the tools `renku_command`, `renku_upload`, `renku_download`, `renku_view` and
-`renku_guide`, and also serves the Codex panels. Both apps need this
-connection, so the build writes one for each app from `cloud.mcp.json`:
-`codex.mcp.json` and `claude.mcp.json`.
+## Keeping Codex Quiet
 
-The two plugins carry the same skills, so each skill's Renku Cloud section
-says how it knows where Renku runs: in Renku Cloud when the skill comes from
-the `renku-cloud` plugin or the `renku_` tools are present. The tools are
-missing until the person signs in to the connection, which the app cannot do
-for them. A `renku-cloud` skill without the tools tells the person how to sign
-in and stops; it never runs a `renku` command on the computer, even when an
-older local Renku is installed there.
+Codex starts every switched-on connection at each new thread. It warns about
+one that can't start, or that nobody signed in to: "The renku-cloud MCP
+server is not logged in. Run `codex mcp login renku-cloud`." (Codex source,
+`codex-mcp` startup; checked on 2026-11-27.) So each Codex connection is
+switched off wherever it would fail:
 
-## The Four Cases
+| This computer | `renku` (local panels) | `renku-cloud` |
+|---|---|---|
+| Renku Cloud only | off, as shipped | on, signed in |
+| Renku only | on, switched by Renku's setup | off, switched by Renku's setup |
+| Both | on | on, switched by `renku cloud sign-in` |
+| Both, after `renku cloud sign-out` | on | off |
 
-| | Codex, Renku on the computer | Claude Code, Renku on the computer | Codex, Renku Cloud | Claude Code, Renku Cloud |
-|---|---|---|---|---|
-| Install id | `renku@renku` | `renku@renku` | `renku-cloud@renku-cloud` | `renku-cloud@renku-cloud` |
-| Manifest in this repository | `.codex-plugin/plugin.json` | `.claude-plugin/plugin.json` | `.codex-plugin-cloud/plugin.json` | `.claude-plugin-cloud/plugin.json` |
-| Manifest in the installed plugin | the same file | the same file | `.codex-plugin/plugin.json`, put there by the build | `.claude-plugin/plugin.json`, put there by the build |
-| Connection | `codex.mcp.json`: runs `renku studio mcp` on the computer | none | the built `codex.mcp.json`: `https://app.gorenku.com/mcp` | the built `claude.mcp.json`: `https://app.gorenku.com/mcp` |
-| How skills run Renku | `renku` in the terminal | `renku` in the terminal | the `renku_` tools | the `renku_` tools |
-| Plugin folder | this repository's root | this repository's root | `dist/renku-cloud-marketplace/renku-cloud/`, made by `pnpm build:cloud-plugin` | the same built folder |
-| Published from | this repository on GitHub, branch `beta` | this repository on GitHub, its default branch (`main`) | `GoRenku/renku-cloud-plugin`, generated by the release ([Publishing renku-cloud](#publishing-renku-cloud)) | the same |
-| Installed by | Renku's installer | Renku's installer | the person, in the ChatGPT app or with `codex` | the person, in the Claude app or with `claude` |
-| Sign-in | none | none | `codex mcp login renku`, or the app asks | `/mcp`, or `claude mcp login plugin:renku-cloud:renku` |
+Renku's setup writes a switch only when it isn't set yet. It leaves
+`renku-cloud` on when Codex already holds a Renku Cloud sign-in. It writes
+through Codex's own `config/value/write` request to `codex app-server`, so
+Codex edits its own `config.toml`. A running Codex picks up a changed switch
+at its next new thread.
 
-### Codex, Renku On The Computer
+Claude Code names a connection that needs sign-in once, at the first session,
+and doesn't repeat it. Claude's connection stays on for everyone, because
+switching it off would also break Connect on claude.ai.
 
-Renku's installer (`distribution/install-codex-plugin.mjs` in the studio
-repository) runs:
+## How People Install It
 
-```text
-codex plugin marketplace add GoRenku/studio-skills --ref beta --json
-codex plugin marketplace upgrade renku --json
-codex plugin add renku@renku --json
-codex plugin list --json
-```
+| Case | What they do |
+|---|---|
+| Renku on the computer | Install Renku. Its setup adds the marketplace `GoRenku/renku-plugin` and installs `renku@renku` in Codex and Claude Code. Then it sets Codex's switches. |
+| Renku Cloud, Claude app | The Plugins page: Add → Add marketplace `GoRenku/renku-plugin`, then add Renku, then Connect on its Connectors tab. Once Renku is in Anthropic's directory, Discover finds it without the marketplace step. |
+| Renku Cloud, ChatGPT app | Add the marketplace `GoRenku/renku-plugin`, install Renku, sign in when the app asks, start a new chat. |
+| Adding Renku Cloud to a computer with Renku | `renku cloud sign-in`. It signs Renku in, switches `renku-cloud` on in Codex, and opens Codex's and Claude Code's Renku Cloud sign-in. |
+| Terminal | `claude plugin marketplace add GoRenku/renku-plugin`, `claude plugin install renku@renku`, `claude mcp login plugin:renku:renku-cloud`; `codex plugin marketplace add GoRenku/renku-plugin`, `codex plugin add renku@renku`, `codex mcp login renku-cloud`. |
 
-The `beta` branch is made by this repository's release (`pnpm release`). It
-does not exist on GitHub yet, because there has been no release.
-`renku update` and `renku update skills` repeat these steps. Without the
-`codex` CLI the installer skips Codex.
-
-### Claude Code, Renku On The Computer
-
-Renku's installer (`distribution/claude/`) clones
-`https://github.com/GoRenku/studio-skills.git` into
-`<install-root>/plugins/claude/renku`, adds that folder as the marketplace
-`renku`, and installs `renku@renku` at user scope. It uses a terminal `claude`
-when one is available, otherwise the Claude desktop app's own copy of Claude
-Code. `renku update` and `renku update skills` fast-forward the clone to the
-default branch and update the plugin. Renku keeps its own clone because
-Claude's own GitHub download failed on Windows (studio ADR 0110).
-
-### Codex, Renku Cloud
-
-In the ChatGPT desktop app (ChatGPT on the web cannot add a marketplace):
-Settings → Manage plugins, skills, and MCPs → Add → Add a marketplace, Source `GoRenku/renku-cloud-plugin` with the Git ref left empty
-(a marketplace added with a ref never moves past it); install Renku Cloud;
-select Connect when asked and sign in to `https://app.gorenku.com` with the
-invited email; start a new chat. In a terminal the same is
-`codex plugin marketplace add GoRenku/renku-cloud-plugin`,
-`codex plugin add renku-cloud@renku-cloud` and `codex mcp login renku`.
-To try an unreleased build, a maintainer installs it with
-`pnpm codex:cloud` (`scripts/codex-plugin.mjs`), which builds it and adds the
-built folder as a marketplace.
-
-### Claude Code, Renku Cloud
-
-On claude.ai in a web browser (Customize → Plugins), not in the Claude desktop
-app:
-
-1. **Add** → **Add marketplace**, `GoRenku/renku-cloud-plugin`. Claude lists
-   the marketplace as `renku-cloud-plugin`. Adding it does not add the plugin.
-2. Search `renku` in Plugins, open **Renku cloud** ("From
-   renku-cloud-plugin") and select **Add**.
-3. On its page, select **Connect** for the `renku` connector and sign in with
-   the invited email.
-
-After each release the person selects **Check for updates** for the
-marketplace ([Versions And Updates](#versions-and-updates)).
-
-The plugin is saved to the person's Claude account. The desktop app downloads
-account plugins about every 20 minutes into its own folder
-(`~/Library/Application Support/Claude/local-agent-mode-sessions/<account>/<organization>/rpm/`
-on macOS, `%APPDATA%\Claude\rpm\<organization>\<account>\` on Windows) and
-hands them to each new Code-tab session. A terminal
-`claude` signed in to the same account gets it as `renku-cloud@synced`.
-
-The desktop app's Plugins page looks the same but installs differently.
-Adding Renku Cloud there, or from the Code tab's **+** → **Add plugins**,
-installs `renku-cloud@renku-cloud` into Claude Code on that computer only. The
-Plugins list marks it **Installed locally**, and it does not update by itself
-([Versions And Updates](#versions-and-updates)). Once the account copy is
-there, remove the local copy from its **⋯** menu, so the list shows one Renku
-Cloud.
-
-In a terminal the same is `claude plugin marketplace add GoRenku/renku-cloud-plugin`,
-`claude plugin install renku-cloud@renku-cloud`, and `/mcp` or
-`claude mcp login plugin:renku-cloud:renku`; this too is a Claude Code-only
-install. To try an unreleased build, a maintainer installs it from the built
-folder:
-
-```bash
-pnpm build:cloud-plugin
-claude plugin marketplace add ./dist/renku-cloud-marketplace
-claude plugin install renku-cloud@renku-cloud
-```
+Renku's installer keeps its own clone of `GoRenku/renku-plugin` for Claude
+(studio ADR 0110) and adds the GitHub marketplace for Codex. `renku update`
+and `renku update skills` refresh both.
 
 ## Files In This Repository
 
 ```text
-.agents/plugins/marketplace.json   Codex marketplace "renku": plugin renku in ./
-.claude-plugin/marketplace.json    Claude marketplace "renku": plugin renku in ./
-.codex-plugin/plugin.json          renku manifest for Codex: skills ./skills/, connection ./codex.mcp.json
-.claude-plugin/plugin.json         renku manifest for Claude: no connection
-codex.mcp.json                     renku connection for Codex: runs `renku studio mcp`
-.codex-plugin-cloud/plugin.json    renku-cloud manifest for Codex: skills ./skills/, connection ./codex.mcp.json (built)
-.claude-plugin-cloud/plugin.json   renku-cloud manifest for Claude: connection ./claude.mcp.json (built)
-cloud.mcp.json                     renku-cloud connection the build starts from: https://app.gorenku.com/mcp
-cloud-plugin-required-release.json the oldest renku-cloud release that still works with Renku Cloud, or null
-skills/                            the one set of skills both plugins carry
-scripts/build-cloud-plugin.mjs     builds the renku-cloud plugin into dist/
-scripts/cloud-connection.mjs       the built connection files, each with the plugin version
-scripts/codex-plugin.mjs           pnpm codex:local, codex:cloud and codex:watch, for trying plugins in Codex
-scripts/release/cloud-plugin-mirror.mjs        publishes the built renku-cloud plugin to GoRenku/renku-cloud-plugin
-scripts/release/cloud-plugin-mirror-files.mjs  that repository's generated README, commit message and push refspecs
-.env.example                       the release's setting: RENKU_CLOUD_PLUGIN_DEPLOY_KEY
+.codex-plugin/plugin.json          the manifest for Codex: skills ./skills/, connection ./codex.mcp.json (built)
+.claude-plugin/plugin.json         the manifest for Claude Code: connection ./claude.mcp.json (built)
+cloud.mcp.json                     the Renku Cloud connection the build starts from: renku-cloud, https://app.gorenku.com/mcp
+local.mcp.json                     the local panel connection for Codex: renku, `renku studio mcp`, switched off
+cloud-plugin-required-release.json the oldest release that still works with Renku Cloud, or null
+skills/                            the skills
+scripts/build-plugin.mjs           builds the plugin into dist/
+scripts/plugin-connection.mjs      the built connection files, each with the plugin version
+scripts/codex-plugin.mjs           pnpm codex:dev and codex:watch, for trying the plugin in Codex
+scripts/release/plugin-mirror.mjs        publishes the built plugin to GoRenku/renku-plugin
+scripts/release/plugin-mirror-files.mjs  that repository's generated README, commit message and push refspecs
+.env.example                       the release's setting: RENKU_PLUGIN_DEPLOY_KEY
 ```
 
-The repository root is the `renku` plugin. The two `-cloud` manifests are
-never read where they are: the build copies them to the names the apps read.
+This repository is the source, not a marketplace: the apps install the built
+plugin from `GoRenku/renku-plugin`.
 
-## How The renku-cloud Plugin Is Built
+## How The Plugin Is Built
 
-`pnpm build:cloud-plugin` deletes and rebuilds `dist/renku-cloud-marketplace/`:
+`pnpm build:plugin` deletes and rebuilds `dist/renku-marketplace/`:
 
 ```text
-dist/renku-cloud-marketplace/
-  .agents/plugins/marketplace.json   Codex marketplace "renku-cloud": plugin renku-cloud in ./renku-cloud
-  .claude-plugin/marketplace.json    Claude marketplace "renku-cloud": plugin renku-cloud in ./renku-cloud
-  renku-cloud/
-    .codex-plugin/plugin.json        copied from .codex-plugin-cloud/plugin.json
-    .claude-plugin/plugin.json       copied from .claude-plugin-cloud/plugin.json
-    claude.mcp.json                  Claude Code's connection: the same in every release (see below)
-    codex.mcp.json                   Codex's connection, with the plugin version
+dist/renku-marketplace/
+  .agents/plugins/marketplace.json   Codex marketplace "renku": plugin renku in ./renku
+  .claude-plugin/marketplace.json    Claude marketplace "renku": plugin renku in ./renku
+  renku/
+    .codex-plugin/plugin.json
+    .claude-plugin/plugin.json
+    claude.mcp.json                  renku-cloud, the same in every release (see below)
+    codex.mcp.json                   renku-cloud with the plugin version, and renku switched off
     renku-plugin-version.json        the plugin version, as the header Claude Code sends
     LICENSE
-    skills/                          the committed files under skills/ (git ls-files skills)
+    skills/                          the files under skills/ that git tracks
 ```
 
-- Only committed skill files are copied, so commit skill changes before
-  building.
-- Nobody edits the built folder; every build replaces it.
-- `dist/` is ignored by Git. The build publishes nothing.
-- Every request to Renku Cloud says which plugin sent it, with the
-  manifests' version in `Renku-Plugin-Version`:
-  - `codex.mcp.json` has `"http_headers": { "Renku-Plugin-Version": "0.5.1" }`;
-  - `claude.mcp.json` has `"headersHelper": "cat renku-plugin-version.json"`,
-    a command Claude Code runs in the plugin's folder each time it connects,
-    which prints the version file beside it. On Windows it runs in Git Bash,
-    or in PowerShell, where `cat` is `Get-Content`.
+- Every request to Renku Cloud says which plugin version sent it, in
+  `Renku-Plugin-Version`. Neither version field is part of the key each app
+  saves its sign-in under, so a release keeps the person signed in.
+  `claude.mcp.json` stays the same in every release, because claude.ai records
+  a notice for each release whose MCP settings change.
+- `claude plugin validate --strict` passes on the built plugin and its
+  marketplace.
+- `--marketplace <name>` builds the same plugin under another marketplace
+  name, for development.
 
-  Neither field is part of the key each app saves its sign-in under, so a new
-  release keeps the person signed in. A fixed `headers` value or a changed
-  address would ask for a new sign-in after every release (see What Has Been
-  Tried). `claude.mcp.json` stays the same in every release because claude.ai
-  records a notice for each release whose MCP settings change.
+## Trying It In Codex
 
-## One Renku Plugin At A Time
-
-Both plugins carry the same skills, so with both installed an app lists every
-skill twice. In Codex, both connections are also named `renku`. Remove one
-before installing the other:
-
-| To switch from `renku` to `renku-cloud` | To switch from `renku-cloud` to `renku` |
-|---|---|
-| `codex plugin remove renku@renku` | `codex plugin remove renku-cloud@renku-cloud` |
-| `claude plugin uninstall renku@renku` | `claude plugin uninstall renku-cloud@renku-cloud` |
-
-Then install the other plugin as its case describes. Removing the local plugin
-by hand does not stop Renku's installer from adding it again on the next
-`renku update`.
+`pnpm codex:dev` builds the plugin as `renku@renku-dev` in
+`dist/renku-dev-marketplace/`, copies it into Codex and switches on both
+connections that aren't set yet. `pnpm codex:watch` refreshes it whenever a
+plugin file changes. Both refuse while another plugin named `renku` is
+installed, because Codex would list every skill twice. Start a new Codex chat
+after a refresh.
 
 ## Versions And Updates
 
-`pnpm release` sets one version in all four manifests
-(`.codex-plugin/plugin.json`, `.claude-plugin/plugin.json`,
-`.codex-plugin-cloud/plugin.json`, `.claude-plugin-cloud/plugin.json`). Claude
-Code only loads updated plugin files when the manifest version changes.
-
-- **`renku`:** `renku update` or `renku update skills` refreshes the plugin
-  in both apps.
-- **`renku-cloud`:** each release updates `GoRenku/renku-cloud-plugin`. Each
-  app keeps its own copy of that marketplace and installs from the copy, so a
-  release reaches a person only when their app refreshes its copy. Nothing in
-  `marketplace.json` or a manifest can make an app refresh. How each install
-  gets a release:
+`pnpm release` sets one version in both manifests. Claude Code only loads
+updated plugin files when the manifest version changes.
 
 | Install | How it gets a release | To get it now |
 |---|---|---|
-| Claude account (claude.ai Plugins → **Add**; `renku-cloud@synced` in a terminal Claude Code) | When the account's copy of the `renku-cloud-plugin` marketplace re-syncs, which so far has needed **Check for updates**. With **Sync automatically** on ("Re-syncs on GitHub changes"), v0.4.2 had still not synced five minutes after its release. The desktop app then checks plugins already added for updates only on its full sync: its sync runs every 20 minutes, and only a run that finds the last full sync over an hour old is full, so an update can take up to about 80 minutes to arrive. The next new Code-tab session loads the update. | After each release, on claude.ai, **Add** → **Manage marketplaces** → **⋯** on `renku-cloud-plugin` → **Check for updates**, then a new Code-tab session once the desktop app has downloaded it. |
-| Claude Code only (the desktop app's Plugins page, Code tab **+** → **Add plugins**, or `claude plugin install`; `renku-cloud@renku-cloud`, **Installed locally** in the Plugins list) | Never by itself: auto-update is off for a marketplace a person adds. The person can turn it on in `/plugin` → Marketplaces → `renku-cloud`, or with `"autoUpdate": true` on the `renku-cloud` entry under `extraKnownMarketplaces` in `~/.claude/settings.json`. Until then the Update button reports the installed version as the latest. | `claude plugin marketplace update renku-cloud`, then `claude plugin update renku-cloud@renku-cloud`, then a new session or `/reload-plugins`. |
-| Codex (the ChatGPT desktop app or `codex`; `renku-cloud@renku-cloud`) | When Codex's app-server starts, it refreshes every Git marketplace without a pinned ref and reinstalls the plugins installed from it. The ChatGPT app keeps that server running while it is open, often for days, and has no button to refresh a marketplace. | Quit the ChatGPT app completely and reopen it, then a new chat. Or run the app's own `codex plugin marketplace upgrade renku-cloud`, which replaces the installed plugin too; a running ChatGPT app lists the new skills straight away. |
-
-- **Both Claude copies on one computer:** in the desktop app's Code tab, a new
-  session loads the account copy. For terminal Claude Code, Claude's docs say
-  an installed marketplace plugin outranks a synced one; that has not been
-  tested.
-- **The apps' own command-line tools,** for a computer with no `claude` or
-  `codex` in the terminal: a Claude Code session has the path of its `claude`
-  in `CLAUDE_CODE_EXECPATH`; the desktop app keeps it under
-  `%APPDATA%\Claude\claude-code\<version>\<hash>\claude.exe` on Windows and
-  `~/Library/Application Support/Claude/claude-code/` on macOS. The ChatGPT
-  app's `codex` is
-  `/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex`
-  on macOS, and the background service runs
-  `~/.codex/packages/app-server-daemon/releases/<version>/bin/codex`. On
-  Windows the ChatGPT app is the Microsoft Store package `OpenAI.Codex`
-  (`ChatGPT.exe`, with Codex's servers as its child processes). Its
-  `codex.exe`, not on PATH, is
-  `C:\Program Files\WindowsApps\OpenAI.Codex_<version>_x64__2p2nqsd0c76g0\app\resources\codex.exe`;
-  `& (Join-Path (Get-AppxPackage OpenAI.Codex).InstallLocation 'app\resources\codex.exe')`
-  reaches it without the version.
+| Renku's setup (Codex and Claude Code) | `renku update` or `renku update skills` | the same |
+| Claude account (the Plugins page) | When the account's copy of the marketplace re-syncs, which so far has needed **Check for updates**. Once Renku is in Anthropic's directory, new versions reach accounts by themselves. The desktop app checks for plugin updates only on its full sync, so an update can take up to about 80 minutes to arrive. | Plugins → Add → Manage marketplaces → **⋯** on `renku-plugin` → **Check for updates**, then a new session. |
+| Codex (the ChatGPT app or `codex`) | When Codex's app-server starts, it refreshes every Git marketplace without a pinned ref and reinstalls the plugins installed from it. The ChatGPT app keeps that server running while it is open, often for days. | Quit the ChatGPT app completely and reopen it, then a new chat; or `codex plugin marketplace upgrade renku`. |
 
 ### Renku Cloud Tells The Agent
 
-From 0.5.0, Renku Cloud reads the plugin's version from each session and puts
-a notice at the start of the instructions it sends the agent. The notice
-gives the update steps for the session's app (the table above) and links the
-website's steps.
+Renku Cloud reads the plugin's version from each session and puts a notice at
+the start of the instructions it sends the agent, with both update paths:
+`renku update skills` when Renku is on the computer, otherwise the app's steps
+above.
 
-- **A newer plugin is out:** the agent mentions it once, with the steps.
+- **A newer plugin is out:** the agent mentions it once.
 - **The plugin is older than the required release:** the agent says Renku may
-  fail or give wrong results until the person updates, gives the steps, and
-  asks whether to go on before any Renku work. Every `renku_command` result
-  carries the same notice in `pluginUpdate` until the person updates.
-  Commands keep running.
-- **No version arrived** (plugins before 0.5.0, or an app without the plugin):
-  a sentence asks the agent to give the steps once if its skills come from
-  this plugin.
+  fail or give wrong results until the person updates, and asks whether to go
+  on before any Renku work.
+- **No version arrived:** a sentence asks the agent to give the steps once.
 
 Renku Cloud learns the latest and the required release from the skills it is
 deployed with, so deploy Renku Cloud after each release.
 
 **Required releases.** `cloud-plugin-required-release.json` names the oldest
 release that still works with the Renku Cloud running now. Only the release
-writes it:
+writes it: `pnpm release:minor -- --required` writes the new tag into it.
 
-```bash
-pnpm release:minor -- --required
-```
+## Publishing
 
-writes the new tag into it, in the release commit. Use the flag for the
-release that adapts the skills to a Renku Cloud change older skills can't
-follow, such as a renamed command or a changed answer they read; then deploy
-Renku Cloud with that change. A release without the flag leaves the file as
-it is. `--dry-run` says whether the release would be required. Version
-numbers alone never make a release required: a large release can work fine
-with older skills, and a small Renku Cloud change can break them.
+`GoRenku/renku-plugin` is a public, generated repository. Its `main` holds
+exactly what `pnpm build:plugin` makes, plus a generated `README.md` and the
+`LICENSE`.
 
-## Publishing renku-cloud
-
-`GoRenku/renku-cloud-plugin` is a public, generated repository that people add
-in the Claude app or the ChatGPT app. Its `main` holds exactly what
-`pnpm build:cloud-plugin` makes, plus a generated `README.md` and the `LICENSE`.
-Its README, GitHub description and commit messages say it is generated from
-this repository and must not be edited.
-
-- **The maintainer edits only `skills/`** here, commits and runs
-  `pnpm release`. Nobody edits the generated repository.
+- **The maintainer edits only this repository** and runs `pnpm release`.
 - **`pnpm release` updates it.** `scripts/release/publish.mjs` pushes `main`,
-  the tag, the GitHub Release and `beta`, then
-  `scripts/release/cloud-plugin-mirror.mjs` builds the plugin and pushes it as
-  one commit, `Renku Skills vX.Y.Z`, tagged `vX.Y.Z`, never forced. Running it
-  again for a published tag changes nothing; the same tag with other files is
-  refused (`SKILLS_RELEASE022`), and so is a repository changed outside the
-  release (`SKILLS_RELEASE023`).
-- **Only the release can.** Two rulesets on the repository, one for all
-  branches and one for all tags, refuse creating, updating, deleting and
-  force-pushing, except from deploy keys. Its one deploy key, "renku-cloud-plugin
-  release", has write access. GoRenku allows deploy keys.
+  the tag and the GitHub Release. Then `scripts/release/plugin-mirror.mjs`
+  builds the plugin and pushes it as one commit, `Renku Skills vX.Y.Z`, tagged
+  `vX.Y.Z`, never forced. The same tag with other files is refused
+  (`SKILLS_RELEASE022`), and so is a repository changed outside the release
+  (`SKILLS_RELEASE023`).
+- **Only the release can.** Two rulesets on the repository refuse creating,
+  updating, deleting and force-pushing branches and tags, except from its
+  deploy key.
 - **The key.** This repository's git-ignored `.env` names the deploy key's
-  private key file in `RENKU_CLOUD_PLUGIN_DEPLOY_KEY` (see `.env.example`;
-  `~/` is the home folder). The release commands start Node with
-  `--env-file-if-exists=.env`. `pnpm release` checks that the key exists
-  (`SKILLS_RELEASE020`) and reaches the repository (`SKILLS_RELEASE021`) before
-  it prepares anything.
-
-The first release publishes the repository's first commit. Before it, the
-skills' Renku Cloud sections, now on the local `experimental-cloud` branch,
-go into `main`.
+  private key file in `RENKU_PLUGIN_DEPLOY_KEY` (see `.env.example`).
 
 ## What Has Been Tried
 
@@ -520,6 +369,29 @@ On 2026-11-21, a Claude Code connection that stays the same in every release
 - Codex has its own `http_headers_helper`, but its error text says it is
   "only supported for local MCP servers" (not tried), so Codex keeps
   `http_headers`.
+
+On 2026-11-27, one plugin with a switched-off local connection (studio plan
+0269), in throwaway `CODEX_HOME` profiles with the ChatGPT app's own Codex
+server (`codex-cli 0.172.0`) and its bundled CLI (0.171.0-alpha.13.2):
+
+- A plugin connection shipped with `"enabled": false` stayed off. The
+  per-plugin switch turned it on, from `~/.codex/config.toml` or from a
+  trusted folder's `.codex/config.toml` (there only in that folder).
+- A new thread on the shipped plugin started only the Renku Cloud connection,
+  which failed with "The demo-cloud MCP server is not logged in. Run `codex mcp
+  login demo-cloud`."
+- `config/value/write` to `codex app-server`, with keyPath
+  `plugins.<plugin>@<marketplace>.mcp_servers.<server>.enabled`, wrote both
+  tables. Another process wrote them while a first `codex app-server` kept
+  running; that server's next thread started `renku studio mcp` ("ready") and
+  not Renku Cloud.
+- The built `renku@renku` installed from `dist/renku-marketplace`: Codex listed
+  `renku` off and `renku-cloud` on and not logged in. Claude Code listed
+  `plugin:renku:renku-cloud` as needing authentication. `claude plugin
+  validate --strict` passed on the plugin and its marketplace.
+- A terminal `claude mcp list` showed the desktop app's Renku Cloud sign-in
+  as connected, so the terminal and the desktop Code tab share one sign-in
+  store.
 
 Earlier, on 2026-08-10 (studio `docs/operations/distribution-and-release.md`),
 a throwaway Codex profile added `GoRenku/studio-skills --ref main` and

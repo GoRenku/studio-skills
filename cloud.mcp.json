@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "renku": {
+    "renku-cloud": {
       "type": "http",
       "url": "https://app.gorenku.com/mcp"
     }

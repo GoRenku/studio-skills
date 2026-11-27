@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { assertCloudPluginMirrorReachable, deployKeyPathFromEnvironment } from './cloud-plugin-mirror.mjs';
+import { assertPluginMirrorReachable, deployKeyPathFromEnvironment } from './plugin-mirror.mjs';
 import {
   assertCleanMain,
   assertHeadEqualsOriginMain,
@@ -14,7 +14,7 @@ import {
 
 try {
   const { bumpType, dryRun, required } = parseReleaseArguments(process.argv.slice(2));
-  assertCloudPluginMirrorReachable({ deployKeyPath: deployKeyPathFromEnvironment() });
+  assertPluginMirrorReachable({ deployKeyPath: deployKeyPathFromEnvironment() });
   if (dryRun) {
     assertCleanMain();
     fetchOriginMain();

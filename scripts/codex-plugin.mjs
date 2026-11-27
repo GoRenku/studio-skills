@@ -1,67 +1,73 @@
 #!/usr/bin/env node
-// Development commands for trying this repository's plugins in Codex. Codex
-// reads a plugin from its own copy, made at install; `codex plugin add` on an
-// installed plugin makes a fresh copy. Only Codex's public commands are used:
-// nothing writes Codex's plugin cache or settings directly.
+// Development commands for trying this repository's Renku plugin in Codex, as
+// renku@renku-dev. Codex reads a plugin from its own copy, made at install;
+// `codex plugin add` on an installed plugin makes a fresh copy. Only Codex's
+// public commands and its app-server settings requests are used: nothing
+// writes Codex's plugin cache or settings files directly.
 //
-//   local  copy the local Renku plugin afresh from this folder; remove Renku Cloud
-//   cloud  build the Renku Cloud plugin and copy it afresh; remove the local one
-//   watch  refresh whichever of the two is installed whenever a plugin file changes
+//   dev    build the plugin, copy it afresh into Codex, and switch on both of
+//          its connections (Renku on this computer and Renku Cloud)
+//   watch  refresh it whenever a plugin file changes
 //
-// After a refresh, start a new Codex chat. The desktop app may need a restart.
-import { execFileSync, spawnSync } from 'node:child_process';
+// After a refresh, start a new Codex chat.
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { readdirSync, statSync, watch } from 'node:fs';
 import path from 'node:path';
+import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { RENKU_PLUGINS, installedRenkuPlugin, switchCommands, switchProblems } from './codex-plugin-variants.mjs';
+import { DEV_MARKETPLACE, DEV_PLUGIN_ID, devConnectionSettings, devInstallCommands, devInstallProblems } from './codex-dev-plugin.mjs';
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const cloudMarketplace = path.join(repositoryRoot, 'dist', 'renku-cloud-marketplace');
-const PLUGIN_SETUP = {
-  local: { source: repositoryRoot, prepare: requireLocalMarketplace },
-  cloud: { source: path.join(cloudMarketplace, 'renku-cloud'), prepare: buildCloudMarketplace },
-};
-const WATCHED_FOLDERS = ['skills', '.codex-plugin', '.codex-plugin-cloud'];
-const WATCHED_ROOT_FILES = ['codex.mcp.json', 'cloud.mcp.json'];
+const devMarketplace = path.join(repositoryRoot, 'dist', `${DEV_MARKETPLACE}-marketplace`);
+const devSource = path.join(devMarketplace, 'renku');
+const WATCHED_FOLDERS = ['skills', '.codex-plugin'];
+const WATCHED_ROOT_FILES = ['cloud.mcp.json', 'local.mcp.json'];
 const WATCH_SETTLE_MS = 500;
-const COMMANDS = { local: () => report(install('local')), cloud: () => report(install('cloud')), watch: watchPluginFiles };
+const COMMANDS = { dev: () => install().then(report), watch: watchPluginFiles };
 
 const command = COMMANDS[process.argv[2]];
 if (!command) {
-  throw new Error('SKILLS_CODEX_PLUGIN003 Usage: codex-plugin.mjs local|cloud|watch');
+  throw new Error('SKILLS_CODEX_PLUGIN003 Usage: codex-plugin.mjs dev|watch');
 }
-command();
+await command();
 
-function install(name) {
-  const setup = PLUGIN_SETUP[name];
-  setup.prepare();
-  for (const args of switchCommands(installedPlugins(), name)) {
+async function install() {
+  buildDevMarketplace();
+  for (const args of devInstallCommands(installedPlugins())) {
     codex(args);
   }
-  const problems = switchProblems(installedPlugins(), name, setup.source);
+  const problems = devInstallProblems(installedPlugins(), devSource);
   if (problems.length > 0) {
     throw new Error(`SKILLS_CODEX_PLUGIN004 ${problems.join(' ')}`);
   }
-  return RENKU_PLUGINS[name].pluginId;
+  await switchOnConnections();
+  return DEV_PLUGIN_ID;
 }
 
 function report(pluginId) {
-  console.log(`${pluginId} is installed with the current files. Start a new Codex chat to use it.`);
+  console.log(`${pluginId} is installed with the current files and both connections on. Start a new Codex chat to use it.`);
 }
 
-function requireLocalMarketplace() {
-  if (!marketplaces().some((marketplace) => marketplace.name === RENKU_PLUGINS.local.marketplace)) {
-    throw new Error(`SKILLS_CODEX_PLUGIN005 Codex has no renku-local marketplace. Create ~/.agents/plugins/marketplace.json named renku-local with a renku plugin whose local path is ${repositoryRoot}.`);
+function buildDevMarketplace() {
+  execFileSync(process.execPath, [path.join(repositoryRoot, 'scripts', 'build-plugin.mjs'), '--marketplace', DEV_MARKETPLACE], { stdio: ['ignore', 'ignore', 'inherit'] });
+  const registered = marketplaces().find((marketplace) => marketplace.name === DEV_MARKETPLACE);
+  if (!registered) {
+    codex(['plugin', 'marketplace', 'add', devMarketplace]);
+  } else if (registered.root !== devMarketplace) {
+    throw new Error(`SKILLS_CODEX_PLUGIN006 Codex's ${DEV_MARKETPLACE} marketplace is ${registered.root}, not ${devMarketplace}. Remove it with codex plugin marketplace remove ${DEV_MARKETPLACE}.`);
   }
 }
 
-function buildCloudMarketplace() {
-  execFileSync(process.execPath, [path.join(repositoryRoot, 'scripts', 'build-cloud-plugin.mjs')], { stdio: ['ignore', 'ignore', 'inherit'] });
-  const registered = marketplaces().find((marketplace) => marketplace.name === RENKU_PLUGINS.cloud.marketplace);
-  if (!registered) {
-    codex(['plugin', 'marketplace', 'add', cloudMarketplace]);
-  } else if (registered.root !== cloudMarketplace) {
-    throw new Error(`SKILLS_CODEX_PLUGIN006 Codex's renku-cloud marketplace is ${registered.root}, not ${cloudMarketplace}. Remove it with codex plugin marketplace remove renku-cloud.`);
+/** Switches on the connections not set yet, through Codex's own config/read and config/value/write requests. */
+async function switchOnConnections() {
+  const server = codexAppServer();
+  try {
+    const read = await server.request('config/read', { includeLayers: false });
+    for (const { keyPath, value } of devConnectionSettings(read.config?.plugins)) {
+      await server.request('config/value/write', { keyPath, value, mergeStrategy: 'replace' });
+    }
+  } finally {
+    server.stop();
   }
 }
 
@@ -69,8 +75,8 @@ function buildCloudMarketplace() {
 // raises a change event for every file, so a refresh happens only when a
 // file's modification time or size differs from the last check.
 function watchPluginFiles() {
-  if (!installedRenkuPlugin(installedPlugins())) {
-    throw new Error('SKILLS_CODEX_PLUGIN007 No Renku plugin is installed. Run pnpm codex:local or pnpm codex:cloud first.');
+  if (!installedPlugins().some((plugin) => plugin.pluginId === DEV_PLUGIN_ID)) {
+    throw new Error(`SKILLS_CODEX_PLUGIN007 ${DEV_PLUGIN_ID} is not installed. Run pnpm codex:dev first.`);
   }
   let snapshot = snapshotPluginFiles();
   let timer = null;
@@ -108,15 +114,13 @@ function snapshotPluginFiles() {
   return files;
 }
 
-// Synchronous: changes made while it runs arrive afterwards and prompt the next check.
+// One refresh at a time: changes made while one runs prompt the next check.
+let refreshing = Promise.resolve();
 function refresh(reason) {
-  const time = new Date().toLocaleTimeString();
-  try {
-    const name = installedRenkuPlugin(installedPlugins());
-    console.log(name ? `${time} ${install(name)} refreshed${reason}. Start a new Codex chat to use it.` : `${time} No Renku plugin is installed; nothing refreshed.`);
-  } catch (error) {
-    console.error(`${time} ${error.message}`);
-  }
+  refreshing = refreshing.then(() => install()).then(
+    (pluginId) => console.log(`${new Date().toLocaleTimeString()} ${pluginId} refreshed${reason}. Start a new Codex chat to use it.`),
+    (error) => console.error(`${new Date().toLocaleTimeString()} ${error.message}`),
+  );
 }
 
 function installedPlugins() {
@@ -136,4 +140,33 @@ function codex(args) {
     throw new Error(`SKILLS_CODEX_PLUGIN009 codex ${args.join(' ')} failed: ${(result.stderr || result.stdout).trim()}`);
   }
   return result.stdout;
+}
+
+/** A short-lived `codex app-server` over stdio, for Codex's settings requests. */
+function codexAppServer() {
+  const child = spawn('codex', ['app-server'], { stdio: ['pipe', 'pipe', 'ignore'] });
+  const waiting = new Map();
+  let next = 0;
+  readline.createInterface({ input: child.stdout }).on('line', (line) => {
+    let message;
+    try { message = JSON.parse(line); } catch { return; }
+    const settle = waiting.get(message.id);
+    if (!settle) return;
+    waiting.delete(message.id);
+    settle(message);
+  });
+  const send = (message) => child.stdin.write(`${JSON.stringify(message)}\n`);
+  const ask = (method, params) => new Promise((resolve, reject) => {
+    const id = next++;
+    waiting.set(id, (message) => (message.error
+      ? reject(new Error(`SKILLS_CODEX_PLUGIN010 codex app-server ${method} failed: ${message.error.message ?? JSON.stringify(message.error)}`))
+      : resolve(message.result)));
+    send({ method, id, params });
+  });
+  const ready = ask('initialize', { clientInfo: { name: 'renku_dev_plugin', title: 'Renku development plugin', version: '1.0.0' } })
+    .then(() => send({ method: 'initialized' }));
+  return {
+    request: (method, params) => ready.then(() => ask(method, params)),
+    stop: () => child.kill(),
+  };
 }

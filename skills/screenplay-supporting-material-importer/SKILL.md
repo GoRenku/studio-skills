@@ -5,22 +5,42 @@ description: Import opaque supporting files into a Renku Studio Project for late
 
 # Screenplay Supporting Material Importer
 
+## Where Renku Runs
+
+Renku runs in one of two places, and a person may use both:
+
+- **Renku Cloud**, when the Renku Cloud tools `renku_command`,
+  `renku_upload`, `renku_download`, `renku_view` and `renku_guide` are
+  present. An app may show them with a prefix, such as
+  `mcp__plugin_renku_renku-cloud__renku_command`. For a film in Renku Cloud,
+  follow the Renku Cloud section below and never run a `renku` command on the
+  computer.
+- **This computer**, when the `renku` command runs in the terminal.
+
+With one place available, use it and don't mention the other. With both, work
+where the film the person names lives. When they name none, read the current
+film in each place (`project current --json`, through `renku_command` for
+Renku Cloud and in the terminal for this computer), name both, labelled Renku
+Cloud and This computer, and ask which one. Keep that place for the rest of the
+task. In Codex, open review panels from the connection of the film's place:
+`renku-cloud` for Renku Cloud, `renku` for this computer.
+
+While working on this computer, don't bring up Renku Cloud unless the person
+asks for it, even when the app reports that its connection needs sign-in.
+
+When the person asks for Renku Cloud and its tools are missing:
+
+- If `renku` runs here, run `renku cloud sign-in`. It signs Renku in, turns
+  Renku Cloud on in Codex and opens Codex's and Claude Code's Renku Cloud
+  sign-in in the browser. Then ask the person to start a new chat.
+- Otherwise tell them how to connect, and stop until they have: in the Claude
+  app, open Renku on the Plugins page, then its Connectors tab, and select
+  Connect; in Claude Code, type `/mcp` and sign in to
+  `plugin:renku:renku-cloud`; in the ChatGPT app, select Authenticate on
+  `renku-cloud` in Settings → MCP servers; in the Codex CLI, run
+  `codex mcp login renku-cloud`.
+
 ## Renku Cloud
-
-Renku runs in Renku Cloud when this skill comes from the `renku-cloud`
-plugin (its folder is inside that plugin; Claude Code lists it as
-`renku-cloud:<skill>`), or when the Renku tools `renku_command`,
-`renku_upload`, `renku_download`, `renku_view` and `renku_guide` are
-present. An app may show them with a prefix, such as
-`mcp__plugin_renku-cloud_renku__renku_command`. In Renku Cloud, never run a
-`renku` command on the computer, even when one is installed there.
-
-When this skill comes from `renku-cloud` and the Renku tools are missing, the
-person has not signed in to Renku Cloud yet. Tell them how, and stop until
-they have: in Claude Code, type `/mcp` and sign in to
-`plugin:renku-cloud:renku`; in the Claude app, open Renku Cloud's Connectors
-tab in Customize → Plugins and select Add, then Connect; in the ChatGPT app,
-select Connect on Renku Cloud; in the Codex CLI, run `codex mcp login renku`.
 
 In Renku Cloud this section applies and takes precedence over any instruction
 below to stop when `renku` is unavailable.

@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
 import {
-  assertCloudPluginMirrorReachable,
+  assertPluginMirrorReachable,
   deployKeyPathFromEnvironment,
-  publishCloudPluginMirror,
-} from './cloud-plugin-mirror.mjs';
+  publishPluginMirror,
+} from './plugin-mirror.mjs';
+import { PLUGIN_MIRROR_REPOSITORY } from './plugin-mirror-files.mjs';
 import {
   assertCleanMain,
   assertOriginMainIsAncestor,
   assertReleaseTagAtHead,
-  betaPushRefspec,
   fetchOriginMain,
   githubReleaseCreateArgs,
   runCommand,
@@ -42,7 +42,7 @@ try {
   assertOriginMainIsAncestor();
   const { commit } = assertReleaseTagAtHead(tag);
   const deployKeyPath = deployKeyPathFromEnvironment();
-  assertCloudPluginMirrorReachable({ deployKeyPath });
+  assertPluginMirrorReachable({ deployKeyPath });
   if (dryRun) {
     process.stdout.write(`Studio Skills publish validation passed for ${tag}; no refs changed.\n`);
   } else {
@@ -55,14 +55,12 @@ try {
     if (!release || release.tagName !== tag) {
       throw new Error(`SKILLS_RELEASE019 GitHub Release publication failed for ${tag}.`);
     }
-    runCommand('git', ['push', 'origin', betaPushRefspec(commit)]);
     process.stdout.write(`Published Studio Skills ${tag}: ${release.url}\n`);
-    process.stdout.write('The beta marketplace channel now points to this released commit.\n');
-    const mirror = publishCloudPluginMirror({ tag, sourceCommit: commit, deployKeyPath });
+    const mirror = publishPluginMirror({ tag, sourceCommit: commit, deployKeyPath });
     process.stdout.write(
       mirror.status === 'published'
-        ? `Published the Renku Cloud plugin ${tag} to GoRenku/renku-cloud-plugin (${mirror.commit}).\n`
-        : `GoRenku/renku-cloud-plugin already has the Renku Cloud plugin ${tag}.\n`
+        ? `Published the Renku plugin ${tag} to ${PLUGIN_MIRROR_REPOSITORY} (${mirror.commit}).\n`
+        : `${PLUGIN_MIRROR_REPOSITORY} already has the Renku plugin ${tag}.\n`
     );
   }
 } catch (error) {

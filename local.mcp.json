@@ -3,7 +3,8 @@
     "renku": {
       "type": "stdio",
       "command": "renku",
-      "args": ["studio", "mcp"]
+      "args": ["studio", "mcp"],
+      "enabled": false
     }
   }
 }

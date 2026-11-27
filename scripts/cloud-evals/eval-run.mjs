@@ -10,7 +10,7 @@ import { AGENT_APPS } from './agent-apps.mjs';
 import { startCloudLauncher } from './cloud-launcher.mjs';
 import { copyCloudPlugin } from './cloud-plugin.mjs';
 import { runChecks, substitutePlaceholders } from './eval-checks.mjs';
-import { findProgram } from './local-programs.mjs';
+import { cloudOnlyEnvironment, findProgram } from './local-programs.mjs';
 
 /** Added to every request: the run is headless, so a question would end it. */
 export const UNATTENDED_NOTE = 'This runs unattended: nobody can answer questions or approve anything until it ends. Treat the choices and approvals above as final, and finish the whole request without stopping to ask.';
@@ -45,7 +45,7 @@ export async function runEval({ evalCase, app }, options) {
   try {
     const { addresses } = launcher;
     await writeJson(path.join(runFolder, 'addresses.json'), addresses);
-    const pluginFolder = await copyCloudPlugin(options.builtPlugin, path.join(runFolder, 'plugin', 'renku-cloud'), addresses.mcpUrl);
+    const pluginFolder = await copyCloudPlugin(options.builtPlugin, path.join(runFolder, 'plugin', 'renku'), addresses.mcpUrl);
     const prompt = evalPrompt(evalCase, programs);
     const invocation = await AGENT_APPS[app].prepare({ runFolder, workspace, pluginFolder, addresses, prompt, options });
     const agent = await runAgent(AGENT_APPS[app].program, invocation, runFolder, options.timeoutMs);
@@ -69,7 +69,8 @@ export async function runEval({ evalCase, app }, options) {
 async function runAgent(program, { cwd, args }, runFolder, timeoutMs) {
   const transcript = createWriteStream(path.join(runFolder, 'transcript.jsonl'));
   const errors = createWriteStream(path.join(runFolder, 'agent-stderr.log'));
-  const child = spawn(program, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+  const env = cloudOnlyEnvironment(process.env, path.join(runFolder, 'no-local-renku'));
+  const child = spawn(program, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
   child.stdout.pipe(transcript);
   child.stderr.pipe(errors);
   let timedOut = false;

@@ -13,9 +13,13 @@ open its Code tab once before setup. Start a new local Code session and use
 `/renku:movie-director`. This targets local Code, not Cowork.
 Other harnesses use the [separate installation guide](https://gorenku.com/agent-skills/)
 and choose an explicit agent and project/global scope.
-Studio keeps Claude's marketplace checkout under its installation directory and
-refreshes it during `renku update` or `renku update skills`. Plugin releases must
-bump `.claude-plugin/plugin.json`'s version so Claude loads the updated content.
+Studio keeps Claude's marketplace checkout of `GoRenku/renku-plugin` under its
+installation directory and refreshes it during `renku update` or
+`renku update skills`. In Codex, setup switches on the plugin's local panel
+connection and switches off Renku Cloud until the person signs in to it
+(`renku cloud sign-in`); see [The Renku plugin](renku-plugins.md#keeping-codex-quiet).
+Plugin releases must bump the manifests' version so Claude loads the updated
+content.
 Development connections with advertised panel support use the panel without an
 installer record. Without a connection or installation record, Codex Desktop
 and other harnesses use Studio Preview with conversation, or a text review when

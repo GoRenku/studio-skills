@@ -43,7 +43,7 @@ export function claudeCodeArguments({ prompt, pluginFolder, mcpConfigFile, model
     '--settings', JSON.stringify(CLAUDE_CODE_SETTINGS),
     '--permission-mode', 'acceptEdits',
     '--permission-prompts', 'none',
-    '--allowed-tools', 'mcp__renku', `mcp__${PROVIDER_MCP_NAME}`,
+    '--allowed-tools', 'mcp__renku-cloud', `mcp__${PROVIDER_MCP_NAME}`,
     '--no-session-persistence',
     ...(model ? ['--model', model] : []),
     ...(budgetUsd ? ['--max-budget-usd', String(budgetUsd)] : []),
@@ -66,7 +66,7 @@ export function codexArguments({ prompt, workspace, mcpUrl, providerMcpUrl, mode
     '-c', 'sandbox_workspace_write.network_access=true',
     '-c', 'approval_policy="never"',
     '--cd', workspace,
-    '-c', `mcp_servers.renku.url=${JSON.stringify(mcpUrl)}`,
+    '-c', `mcp_servers.renku-cloud.url=${JSON.stringify(mcpUrl)}`,
     '-c', `mcp_servers.${PROVIDER_MCP_NAME}.url=${JSON.stringify(providerMcpUrl)}`,
     ...(model ? ['--model', model] : []),
     prompt,
@@ -81,7 +81,7 @@ export const AGENT_APPS = {
       const mcpConfigFile = path.join(runFolder, 'claude-mcp.json');
       await writeFile(mcpConfigFile, `${JSON.stringify({
         mcpServers: {
-          renku: { type: 'http', url: addresses.mcpUrl },
+          'renku-cloud': { type: 'http', url: addresses.mcpUrl },
           [PROVIDER_MCP_NAME]: { type: 'http', url: addresses.providerMcpUrl },
         },
       }, null, 2)}\n`);

@@ -22,7 +22,7 @@ test('Claude Code runs headless with the plugin folder, only the eval\'s MCP ser
   assert.equal(args[args.indexOf('--permission-prompts') + 1], 'none');
   assert.deepEqual(JSON.parse(args[args.indexOf('--settings') + 1]), CLAUDE_CODE_SETTINGS);
   assert.deepEqual(CLAUDE_CODE_SETTINGS.sandbox.network.allowedDomains, ['127.0.0.1', 'localhost']);
-  assert.deepEqual(args.slice(args.indexOf('--allowed-tools') + 1, args.indexOf('--allowed-tools') + 3), ['mcp__renku', 'mcp__acme-media']);
+  assert.deepEqual(args.slice(args.indexOf('--allowed-tools') + 1, args.indexOf('--allowed-tools') + 3), ['mcp__renku-cloud', 'mcp__acme-media']);
   assert.equal(args[args.indexOf('--model') + 1], 'sonnet');
   assert.equal(args[args.indexOf('--max-budget-usd') + 1], '3');
   assert.ok(!args.some((arg) => /dangerously|bypassPermissions/.test(arg)));
@@ -38,7 +38,7 @@ test('Codex runs exec in its workspace sandbox, without the person\'s config, wi
   assert.deepEqual(overrides, [
     'sandbox_workspace_write.network_access=true',
     'approval_policy="never"',
-    'mcp_servers.renku.url="http://127.0.0.1:5001/mcp"',
+    'mcp_servers.renku-cloud.url="http://127.0.0.1:5001/mcp"',
     'mcp_servers.acme-media.url="http://127.0.0.1:5002/mcp"',
   ]);
   assert.equal(args.at(-1), 'Do it.');
@@ -60,7 +60,7 @@ test('preparing an eval writes Claude Code\'s MCP config and gives Codex the plu
     const codex = await AGENT_APPS.codex.prepare(setup);
 
     assert.deepEqual(JSON.parse(await readFile(path.join(runFolder, 'claude-mcp.json'), 'utf8')), {
-      mcpServers: { renku: { type: 'http', url: ADDRESSES.mcpUrl }, 'acme-media': { type: 'http', url: ADDRESSES.providerMcpUrl } },
+      mcpServers: { 'renku-cloud': { type: 'http', url: ADDRESSES.mcpUrl }, 'acme-media': { type: 'http', url: ADDRESSES.providerMcpUrl } },
     });
     assert.equal(claude.cwd, workspace);
     assert.equal(codex.cwd, workspace);
@@ -70,10 +70,10 @@ test('preparing an eval writes Claude Code\'s MCP config and gives Codex the plu
   }
 });
 
-test('the plugin copy points its renku server at the launcher and keeps everything else', () => {
-  const config = { mcpServers: { renku: { type: 'http', url: 'https://app.gorenku.com/mcp' }, other: { type: 'stdio' } } };
-  assert.deepEqual(withRenkuAddress(config, ADDRESSES.mcpUrl), { mcpServers: { renku: { type: 'http', url: ADDRESSES.mcpUrl }, other: { type: 'stdio' } } });
-  assert.throws(() => withRenkuAddress({ mcpServers: { renku: { type: 'stdio' } } }, ADDRESSES.mcpUrl), /SKILLS_CLOUD_EVAL030/);
+test('the plugin copy points its renku-cloud server at the launcher and keeps everything else', () => {
+  const config = { mcpServers: { 'renku-cloud': { type: 'http', url: 'https://app.gorenku.com/mcp' }, renku: { type: 'stdio', enabled: false } } };
+  assert.deepEqual(withRenkuAddress(config, ADDRESSES.mcpUrl), { mcpServers: { 'renku-cloud': { type: 'http', url: ADDRESSES.mcpUrl }, renku: { type: 'stdio', enabled: false } } });
+  assert.throws(() => withRenkuAddress({ mcpServers: { 'renku-cloud': { type: 'stdio' } } }, ADDRESSES.mcpUrl), /SKILLS_CLOUD_EVAL030/);
 });
 
 test('the launcher runs with the eval\'s fixture, files and job length', () => {
