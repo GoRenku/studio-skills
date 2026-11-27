@@ -1,7 +1,7 @@
 {
   "name": "renku",
   "description": "Renku filmmaking skills for screenplays, casting, locations, shot planning, previs and media, with Renku on your computer, in Renku Cloud at app.gorenku.com, or both. To use Renku Cloud, connect it on the plugin's Connectors tab (or with /mcp in Claude Code) and sign in with your invited email.",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "author": {
     "name": "Kerem Karatal"
   },
