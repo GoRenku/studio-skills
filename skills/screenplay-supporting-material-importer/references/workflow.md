@@ -4,7 +4,7 @@
 
 Use `--project <project-name>` for supporting-material import. The import report supplies the Project folder, Asset, and source file; use it to confirm import without reopening or reading back unchanged registration. Reuse that Project folder for source resolution. Read project current only when selection/folder information is missing. Preserve complete paginated source reads and immediate pre-enrichment context for an authorized authoring pass.
 
-Consult the relevant CLI reference/help once if syntax is unknown, then reuse verified syntax for this task. Do not discover syntax by attempting mutations. Do not invent `project list`. If a known permission denial blocks cache/output/config or local-network access, explain the requirement and use the authorized host permission flow; do not repeat the denied attempt, read secrets, disable cache persistence, or change permissions. `CLI026` means the mutation succeeded: report the notification warning without replaying the mutation.
+Consult the relevant CLI reference/help once if syntax is unknown, then reuse verified syntax for this task. Do not discover syntax by attempting mutations. If a known permission denial blocks cache/output/config or local-network access, explain the requirement and use the authorized host permission flow; do not repeat the denied attempt, read secrets, disable cache persistence, or change permissions. `CLI026` means the mutation succeeded: report the notification warning without replaying the mutation.
 
 ## Import contract
 

@@ -49,5 +49,5 @@ These are manual agent evaluations; document validators do not execute them.
   Studio current; do not guess from authoring selection or the last Shot id.
 - Given a current-authoring-only Cast/Location handoff, establish the requested
   authoring project once. Do not assume --project retargets Cast facts.
-- Given uncertain syntax, consult the reference/help once; no project list or
-  speculative mutation attempts.
+- Given uncertain syntax, consult the reference/help once; no speculative
+  mutation attempts.

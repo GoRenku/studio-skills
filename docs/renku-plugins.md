@@ -54,9 +54,17 @@ skill's **Where Renku Runs** section tells the agent where to work:
   `renku_upload`, `renku_download`, `renku_view`, `renku_guide`) are present.
   The computer is available when the `renku` command runs.
 - With one place, the agent uses it and doesn't mention the other. With both,
-  it works where the film the person names lives. When they name none, it
-  reads the current film in each place (`project current --json`) and asks
-  which one.
+  it lists the films in each place (`project list --json`) and reads each
+  place's current film (`project current --json`). It works where the film
+  the person names is; when they name none, it shows both places' films,
+  current ones marked, and asks which one.
+- Renku Cloud's MCP instructions carry the same rule, so an agent that has
+  opened no skill, for a quick question, still checks both places.
+- The section ends with the plugin version the skills ship in ("These skills
+  come from version X.Y.Z of the Renku plugin."), written by the release. In
+  Claude's apps Renku Cloud gets no version header, because a claude.ai
+  connector sends none, so the agent compares this version with the releases
+  Renku Cloud names.
 - When the person asks for Renku Cloud and its tools are missing, the agent
   runs `renku cloud sign-in` on a computer with Renku, or gives the app's
   Connect steps.

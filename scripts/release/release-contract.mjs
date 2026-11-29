@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -13,6 +13,25 @@ export const PLUGIN_VERSION_MANIFESTS = Object.freeze([
   '.codex-plugin/plugin.json',
   '.claude-plugin/plugin.json',
 ]);
+
+/**
+ * The last line of every skill's Where Renku Runs section: the plugin version
+ * the skills ship in. Claude's apps send Renku Cloud no version, so the agent
+ * reads it here. The release writes it with the manifests.
+ */
+export const SKILL_VERSION_LINE = /^These skills come from version (\d+\.\d+\.\d+) of the Renku plugin\.$/m;
+
+export function skillVersionLine(version) {
+  return `These skills come from version ${version} of the Renku plugin.`;
+}
+
+/** Every skill's SKILL.md, relative to `root`. */
+export function skillFiles(root = repositoryRoot) {
+  return readdirSync(path.join(root, 'skills'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => path.join('skills', entry.name, 'SKILL.md'))
+    .sort();
+}
 
 /**
  * The oldest Renku plugin release that still works with Renku Cloud, or
@@ -130,14 +149,28 @@ export function readPluginVersion(root = repositoryRoot) {
   return version;
 }
 
+/**
+ * Writes `version` into both manifests and every skill's version line, and
+ * returns the files written, relative to `root`. A skill without the line
+ * stops the release before anything is written.
+ */
 export function writePluginVersion(version, root = repositoryRoot) {
   parseSemver(version);
+  const skills = skillFiles(root).map((relativePath) => ({ relativePath, text: readFileSync(path.join(root, relativePath), 'utf8') }));
+  const missing = skills.filter(({ text }) => !SKILL_VERSION_LINE.test(text)).map(({ relativePath }) => relativePath);
+  if (missing.length > 0) {
+    throw new Error(`SKILLS_RELEASE028 These skills have no "${skillVersionLine('X.Y.Z')}" line: ${missing.join(', ')}.`);
+  }
   for (const relativePath of PLUGIN_VERSION_MANIFESTS) {
     const manifestPath = path.join(root, relativePath);
     const manifest = readJson(manifestPath);
     manifest.version = version;
     writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
   }
+  for (const { relativePath, text } of skills) {
+    writeFileSync(path.join(root, relativePath), text.replace(SKILL_VERSION_LINE, skillVersionLine(version)));
+  }
+  return [...PLUGIN_VERSION_MANIFESTS, ...skills.map(({ relativePath }) => relativePath)];
 }
 
 export function runCommand(command, args, options = {}) {

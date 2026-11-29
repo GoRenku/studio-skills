@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 import {
-  PLUGIN_VERSION_MANIFESTS,
   REQUIRED_RELEASE_FILE,
   assertCleanMain,
   assertHeadEqualsOriginMain,
@@ -24,13 +23,13 @@ try {
   const nextVersion = bumpSemver(readPluginVersion(), bumpType);
   const tag = `v${nextVersion}`;
   assertTagMissing(tag);
-  writePluginVersion(nextVersion);
+  const versionFiles = writePluginVersion(nextVersion);
   if (required) {
     writeRequiredRelease(tag);
   }
   readRequiredRelease();
   runCommand('node', ['--test', 'scripts/release/release-contract.test.mjs']);
-  runCommand('git', ['add', ...PLUGIN_VERSION_MANIFESTS, REQUIRED_RELEASE_FILE]);
+  runCommand('git', ['add', ...versionFiles, REQUIRED_RELEASE_FILE]);
   runCommand('git', ['commit', '-m', `release: ${tag}`]);
   runCommand('git', ['tag', '-a', tag, '-m', `release: ${tag}`]);
   process.stdout.write(`Prepared Studio Skills ${tag}${required ? ', required' : ''}.\n`);

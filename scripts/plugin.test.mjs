@@ -4,6 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { CLAUDE_CONNECTION_FILE, CODEX_CONNECTION_FILE } from './plugin-connection.mjs';
+import { skillVersionLine } from './release/release-contract.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file) => JSON.parse(readFileSync(path.join(root, file), 'utf8'));
@@ -101,6 +102,12 @@ test('W1: every skill opens with the same Where Renku Runs section, before its R
     if (whereRenkuRuns(skill) !== reference) issues.push(`${skill} has no Where Renku Runs section, or one that differs from movie-director's`);
     else if (text.indexOf('## Where Renku Runs') > text.indexOf('## Renku Cloud\n')) issues.push(`${skill} has Where Renku Runs after Renku Cloud`);
   }
+  assert.deepEqual(issues, []);
+});
+
+test('W3: every skill\'s Where Renku Runs section ends with the plugin version the manifests carry', () => {
+  const line = skillVersionLine(read('.claude-plugin/plugin.json').version);
+  const issues = skillNames.filter((skill) => !whereRenkuRuns(skill)?.endsWith(`\n${line}\n\n`));
   assert.deepEqual(issues, []);
 });
 

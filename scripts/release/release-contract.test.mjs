@@ -15,6 +15,8 @@ import {
   parseReleaseTag,
   readPluginVersion,
   readRequiredRelease,
+  skillFiles,
+  skillVersionLine,
   writePluginVersion,
   writeRequiredRelease,
 } from './release-contract.mjs';
@@ -33,13 +35,25 @@ test('version updates change only version fields in both existing manifests', ()
   const before = PLUGIN_VERSION_MANIFESTS.map((relativePath) =>
     JSON.parse(readFileSync(path.join(root, relativePath), 'utf8'))
   );
-  writePluginVersion('0.2.0', root);
+  const written = writePluginVersion('0.2.0', root);
   const after = PLUGIN_VERSION_MANIFESTS.map((relativePath) =>
     JSON.parse(readFileSync(path.join(root, relativePath), 'utf8'))
   );
   for (let index = 0; index < before.length; index += 1) {
     assert.deepEqual(after[index], { ...before[index], version: '0.2.0' });
   }
+  assert.deepEqual(written, [...PLUGIN_VERSION_MANIFESTS, ...skillFiles(root)]);
+  for (const skill of ['director', 'producer']) {
+    assert.equal(readFileSync(path.join(root, 'skills', skill, 'SKILL.md'), 'utf8'), skillFixture(skill, '0.2.0'));
+  }
+});
+
+test('a skill without the version line stops the version update before anything is written', () => {
+  const root = createPluginFixture('0.1.0');
+  writeFileSync(path.join(root, 'skills', 'producer', 'SKILL.md'), '---\nname: producer\n---\n\n## Where Renku Runs\n\nThe text.\n');
+  assert.throws(() => writePluginVersion('0.2.0', root), /SKILLS_RELEASE028 .*skills\/producer\/SKILL\.md/);
+  assert.equal(readPluginVersion(root), '0.1.0');
+  assert.equal(readFileSync(path.join(root, 'skills', 'director', 'SKILL.md'), 'utf8'), skillFixture('director', '0.1.0'));
 });
 
 test('the bump type is the one word that is not an option, so --required is never the bump', () => {
@@ -200,7 +214,15 @@ function createPluginFixture(version) {
       `${JSON.stringify({ name: 'renku', version, untouched: relativePath }, null, 2)}\n`
     );
   }
+  for (const skill of ['director', 'producer']) {
+    mkdirSync(path.join(root, 'skills', skill), { recursive: true });
+    writeFileSync(path.join(root, 'skills', skill, 'SKILL.md'), skillFixture(skill, version));
+  }
   return root;
+}
+
+function skillFixture(skill, version) {
+  return `---\nname: ${skill}\n---\n\n## Where Renku Runs\n\nThe text.\n\n${skillVersionLine(version)}\n\n## Renku Cloud\n\nMentions 9.9.9 of something else.\n`;
 }
 
 function runGit(root, args) {

@@ -17,13 +17,15 @@ Renku runs in one of two places, and a person may use both:
   computer.
 - **This computer**, when the `renku` command runs in the terminal.
 
-With one place available, use it and don't mention the other. With both, work
-where the film the person names lives. When they name none, read the current
-film in each place (`project current --json`, through `renku_command` for
-Renku Cloud and in the terminal for this computer), name both, labelled Renku
-Cloud and This computer, and ask which one. Keep that place for the rest of the
-task. In Codex, open review panels from the connection of the film's place:
-`renku-cloud` for Renku Cloud, `renku` for this computer.
+With one place available, use it and don't mention the other. With both, list
+the films in each place with `project list --json` and read each place's
+current film with `project current --json`, through `renku_command` for Renku
+Cloud and in the terminal for this computer. Work where the film the person
+names is. When they name none, show the films of both places, labelled Renku
+Cloud and This computer with each current film marked, and ask which one. Keep
+that place for the rest of the task. In Codex, open review panels from the
+connection of the film's place: `renku-cloud` for Renku Cloud, `renku` for this
+computer.
 
 While working on this computer, don't bring up Renku Cloud unless the person
 asks for it, even when the app reports that its connection needs sign-in.
@@ -39,6 +41,8 @@ When the person asks for Renku Cloud and its tools are missing:
   `plugin:renku:renku-cloud`; in the ChatGPT app, select Authenticate on
   `renku-cloud` in Settings → MCP servers; in the Codex CLI, run
   `codex mcp login renku-cloud`.
+
+These skills come from version 0.6.0 of the Renku plugin.
 
 ## Renku Cloud
 
@@ -118,7 +122,7 @@ the current task and retrieve history only when needed, following
 
 Read fresh generation context for each request. Within that preparation, reuse verified syntax and selected route discovery; do not prefetch other providers. Follow [generation review routing](references/generation-review-routing.md) for every image, audio and video purpose. When the generation type's Ask Before Generating is on, use its combined panel, Studio Preview or text review once. A casting round or character sheet round is confirmed once for all its images and skips both the Route Chooser and the per-generation review. Retain native validation, confirmation, concurrency limits, artifact inspection, and focused attachment. Tool-session polling continues the same process; it is not another CLI invocation. Never retry a successful paid execution automatically.
 
-Consult the relevant CLI reference/help once if syntax is unknown, then reuse verified syntax for this task. Do not discover syntax by attempting mutations. Do not invent `project list`. If a known permission denial blocks cache/output/config or local-network access, explain the requirement and use the authorized host permission flow; do not repeat the denied attempt, read secrets, disable cache persistence, or change permissions. `CLI026` means the mutation succeeded: report the notification warning without replaying the mutation.
+Consult the relevant CLI reference/help once if syntax is unknown, then reuse verified syntax for this task. Do not discover syntax by attempting mutations. If a known permission denial blocks cache/output/config or local-network access, explain the requirement and use the authorized host permission flow; do not repeat the denied attempt, read secrets, disable cache persistence, or change permissions. `CLI026` means the mutation succeeded: report the notification warning without replaying the mutation.
 
 Carry known host permission requirements across stages of the same task. If
 schema retrieval required elevated access to the provider metadata cache,
