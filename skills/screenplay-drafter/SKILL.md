@@ -262,6 +262,31 @@ imports preserve exact optional authored numbers. A production number is not
 identity or canonical order. Do not author it in agent Scene input or infer an
 id from a Section, title, or array position.
 
+### Renumber Scenes
+
+Core never reuses a deleted Scene's number on its own, so after deletions or a
+rewrite the numbers can start late or have gaps (for example 11 to 24). When the
+user asks for clean numbers, or after you deleted or replaced Scenes in a draft,
+offer to renumber; do not renumber without the user's say. Then run:
+
+```bash
+renku screenplay scene-number renumber --project <project-name> --json
+```
+
+- It is all or nothing: every Scene becomes 1 to N in screenplay order, or
+  nothing changes. `changes` lists each old and new number.
+- `applied: true`: tell the user the new numbers.
+- `applied: false` with no warnings: the numbers were already 1 to N.
+- `applied: false` with the `SCREENPLAY_SCENE_RENUMBER_HAS_PRODUCTION_WORK`
+  warning (exit 1): some Scenes that would change already have Scene Beats or
+  Shot Plans. Show the user the warning's list of Scenes, explain that the work
+  stays attached but anyone using the old numbers (call sheets, notes, file
+  names, people) will find a different Scene, and ask whether to go ahead.
+- Only after the user clearly says yes, run it again with `--force`. Never add
+  `--force` on your own, even if an earlier renumber was approved.
+- To undo a renumber, restore the Screenplay revision saved just before it
+  with `renku screenplay revision restore`; the old numbers come back.
+
 Use `sourceOwnership` and the status counts to choose the command path:
 
 - all counts are zero and the user supplied an `.fdx`: import it with

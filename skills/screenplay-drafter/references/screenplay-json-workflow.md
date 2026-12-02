@@ -179,6 +179,10 @@ renku screenplay scene-number list --project <project-name> --json
 renku screenplay scene-number resolve --number <production-number> --project <project-name> --json
 ```
 
+Renumbering (`renku screenplay scene-number renumber`) changes state and needs
+the user's say; follow **Renumber Scenes** in `SKILL.md`. Never add `--force`
+without the user's explicit yes.
+
 ## Handling Reports
 
 Successful mutation reports include `valid`, `warnings`,

@@ -179,6 +179,10 @@ Pass the returned durable `sceneId` to the specialist. The production number may
 remain in human-facing handoff prose, but must not become duplicate persisted
 artifact metadata.
 
+If the user wants Scenes renumbered 1 to N (for example after a rewrite left
+them starting at 11), hand off to screenplay-drafter's **Renumber Scenes**. If
+Scenes already have Beats or Shot Plans, the user decides whether to force it.
+
 
 ## Codex Sandbox And Studio Notifications
 
