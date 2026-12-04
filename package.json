@@ -15,6 +15,8 @@
     "build:plugin": "node scripts/build-plugin.mjs",
     "eval:cloud": "node scripts/cloud-evals/run-cloud-evals.mjs",
     "codex:dev": "node scripts/codex-plugin.mjs dev",
-    "codex:watch": "node scripts/codex-plugin.mjs watch"
+    "codex:watch": "node scripts/codex-plugin.mjs watch",
+    "claude:dev": "node scripts/claude-plugin.mjs dev",
+    "claude:watch": "node scripts/claude-plugin.mjs watch"
   }
 }
