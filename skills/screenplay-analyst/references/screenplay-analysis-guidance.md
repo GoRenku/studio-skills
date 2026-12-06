@@ -26,6 +26,13 @@ and each Scene's `storyLineLevel` to where it stands at the end of that Scene.
 Carry the level forward unchanged through Scenes that don't touch the central
 value. A story that never reaches `worst` is allowed; Renku will note it.
 
+Levels follow the order the film tells its Scenes, not the order events
+happen: a flashback Scene gets the level the audience feels at that point.
+A film that opens mid-story starts at the level its first Scene shows.
+
+The word counts in this guide (level names, values, conflicts, questions) are
+guidance for readable charts. Renku doesn't check them; keep to them anyway.
+
 ## Scene Turns
 
 For each Scene, name the value at stake in that Scene for whoever drives it
@@ -39,6 +46,9 @@ start (`before`) and at the end (`after`): `positive` or `negative`.
   says why nothing changes. Do not invent turns.
 - Add `conflict` (who wants what against what, in under 12 words) only when
   the Scene has one.
+- A Scene's turn and the story line can move apart. The turn is about the
+  value at stake in that Scene; the level is about the central value. A Scene
+  can turn positive while the story line holds or falls. Mark each honestly.
 
 ## Audience Questions
 
@@ -54,7 +64,7 @@ Scene and answered in the same or a later one, or never.
 - Mark one or two as `isMain`: the major dramatic question or questions. At
   least one is required. Usually the climax answers it.
 - Aim for the questions a viewer would actually carry: typically 8–25 for a
-  feature, fewer for a short. Skip trivia answered a moment later.
+  feature and 5–12 for a short. Skip trivia answered a moment later.
 
 ## Beat Placement
 
