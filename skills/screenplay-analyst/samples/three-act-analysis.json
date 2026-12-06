@@ -2,34 +2,23 @@
   "structureModel": "threeAct",
   "title": "Three-act screenplay analysis",
   "summary": "Urban has a strong moral engine, but the opening can make his active choice clearer.",
-  "criteria": [
-    {
-      "key": "dramaticEnergy",
-      "label": "Dramatic Energy",
-      "description": "How strongly the moment pulls the audience forward."
+  "storyLine": {
+    "castMemberId": "cast_member_example_urban",
+    "centralValue": "Urban keeping his craft his own",
+    "levelNames": {
+      "good": "his own maker",
+      "bad": "in someone's debt",
+      "worse": "owned by his patron",
+      "worst": "his craft turned on the city"
     },
-    {
-      "key": "stakes",
-      "label": "Stakes",
-      "description": "How clearly the audience understands what can be lost or gained."
-    },
-    {
-      "key": "characterAgency",
-      "label": "Character Agency",
-      "description": "How clearly a character's choice drives the story."
-    }
-  ],
+    "startLevel": "good"
+  },
   "actSegments": [
     {
       "role": "actOne",
       "title": "The Offer",
       "synopsis": "Urban is introduced through need, skill, and the first failed patronage attempt.",
       "sceneIds": ["scene_example1"],
-      "scoreByCriterion": {
-        "dramaticEnergy": 62,
-        "stakes": 58,
-        "characterAgency": 50
-      },
       "critique": {
         "summary": "The act has pressure, but Urban's active choice can arrive sooner.",
         "strengths": ["The premise gives craft a moral consequence."],
@@ -48,11 +37,6 @@
       "title": "The Patron",
       "synopsis": "Urban enters a world that can fund his ambition and shrink his moral distance.",
       "sceneIds": ["scene_example2"],
-      "scoreByCriterion": {
-        "dramaticEnergy": 68,
-        "stakes": 72,
-        "characterAgency": 61
-      },
       "critique": {
         "summary": "The act gains scale when resources meet ambition.",
         "strengths": ["The patron relationship naturally raises stakes."],
@@ -71,11 +55,6 @@
       "title": "The Sound",
       "synopsis": "The weapon works, and Urban must face the meaning of success.",
       "sceneIds": ["scene_example3"],
-      "scoreByCriterion": {
-        "dramaticEnergy": 80,
-        "stakes": 84,
-        "characterAgency": 66
-      },
       "critique": {
         "summary": "The final act has scale and consequence; the strongest version makes recognition unavoidable.",
         "strengths": ["The climax naturally ties invention to empire-level cost."],
@@ -96,11 +75,6 @@
       "label": "Hook",
       "sceneId": "scene_example1",
       "synopsis": "The story opens on pressure created by Urban's craft.",
-      "scoreByCriterion": {
-        "dramaticEnergy": 70,
-        "stakes": 60,
-        "characterAgency": 48
-      },
       "critique": {
         "summary": "The hook is forceful but can attach more tightly to Urban's choice.",
         "evidence": [
@@ -116,10 +90,14 @@
       "key": "incitingIncident",
       "label": "Inciting Incident",
       "synopsis": "The patronage offer makes the old path impossible.",
-      "scoreByCriterion": { "dramaticEnergy": 68, "stakes": 65, "characterAgency": 55 },
       "critique": {
         "summary": "The disruption is legible but not yet bound to a Scene strongly enough.",
-        "evidence": [{ "sceneId": "scene_example1", "text": "The opening establishes the pressure that makes the offer consequential." }],
+        "evidence": [
+          {
+            "sceneId": "scene_example1",
+            "text": "The opening establishes the pressure that makes the offer consequential."
+          }
+        ],
         "suggestions": ["Make the offer's arrival a visible break from Urban's prior path."]
       }
     },
@@ -128,10 +106,14 @@
       "label": "First Plot Point",
       "sceneId": "scene_example1",
       "synopsis": "Urban commits his craft to the patronage path.",
-      "scoreByCriterion": { "dramaticEnergy": 70, "stakes": 70, "characterAgency": 62 },
       "critique": {
         "summary": "The commitment is present and can become more explicitly chosen.",
-        "evidence": [{ "sceneId": "scene_example1", "text": "Urban moves from pressure toward the bargain." }],
+        "evidence": [
+          {
+            "sceneId": "scene_example1",
+            "text": "Urban moves from pressure toward the bargain."
+          }
+        ],
         "suggestions": ["Stage the commitment as a choice among real alternatives."]
       }
     },
@@ -140,10 +122,14 @@
       "label": "First Pinch Point",
       "sceneId": "scene_example2",
       "synopsis": "The patron demonstrates the cost of refusing power.",
-      "scoreByCriterion": { "dramaticEnergy": 72, "stakes": 74, "characterAgency": 60 },
       "critique": {
         "summary": "Opposition becomes concrete through the patron relationship.",
-        "evidence": [{ "sceneId": "scene_example2", "text": "The patron turns resources into leverage over Urban." }],
+        "evidence": [
+          {
+            "sceneId": "scene_example2",
+            "text": "The patron turns resources into leverage over Urban."
+          }
+        ],
         "suggestions": ["Let the pressure threaten something Urban has already chosen to protect."]
       }
     },
@@ -152,10 +138,14 @@
       "label": "Midpoint",
       "sceneId": "scene_example2",
       "synopsis": "Urban's apparent success reveals the scale of his compromise.",
-      "scoreByCriterion": { "dramaticEnergy": 76, "stakes": 78, "characterAgency": 64 },
       "critique": {
         "summary": "The reversal connects ambition to human cost.",
-        "evidence": [{ "sceneId": "scene_example2", "text": "The bargain expands from personal survival to political consequence." }],
+        "evidence": [
+          {
+            "sceneId": "scene_example2",
+            "text": "The bargain expands from personal survival to political consequence."
+          }
+        ],
         "suggestions": ["Make the new cost impossible for Urban to dismiss as abstract."]
       }
     },
@@ -164,10 +154,14 @@
       "label": "Second Pinch Point",
       "sceneId": "scene_example2",
       "synopsis": "The patron closes off retreat as the weapon nears use.",
-      "scoreByCriterion": { "dramaticEnergy": 78, "stakes": 82, "characterAgency": 61 },
       "critique": {
         "summary": "Pressure rises while Urban's available choices narrow.",
-        "evidence": [{ "sceneId": "scene_example2", "text": "The patron relationship now carries irreversible consequence." }],
+        "evidence": [
+          {
+            "sceneId": "scene_example2",
+            "text": "The patron relationship now carries irreversible consequence."
+          }
+        ],
         "suggestions": ["Show the last viable exit before it disappears."]
       }
     },
@@ -176,10 +170,14 @@
       "label": "Second Plot Point",
       "sceneId": "scene_example3",
       "synopsis": "Urban confronts the final use of his work.",
-      "scoreByCriterion": { "dramaticEnergy": 82, "stakes": 86, "characterAgency": 66 },
       "critique": {
         "summary": "The story moves cleanly into consequence.",
-        "evidence": [{ "sceneId": "scene_example3", "text": "The weapon reaches the wall and makes the moral question immediate." }],
+        "evidence": [
+          {
+            "sceneId": "scene_example3",
+            "text": "The weapon reaches the wall and makes the moral question immediate."
+          }
+        ],
         "suggestions": ["Give Urban one final action that reveals his answer."]
       }
     },
@@ -188,10 +186,14 @@
       "label": "Climax",
       "sceneId": "scene_example3",
       "synopsis": "The weapon succeeds and forces recognition.",
-      "scoreByCriterion": { "dramaticEnergy": 90, "stakes": 92, "characterAgency": 70 },
       "critique": {
         "summary": "The external climax lands; Urban's decisive agency can be sharper.",
-        "evidence": [{ "sceneId": "scene_example3", "text": "The wall sequence makes success and harm inseparable." }],
+        "evidence": [
+          {
+            "sceneId": "scene_example3",
+            "text": "The wall sequence makes success and harm inseparable."
+          }
+        ],
         "suggestions": ["Make Urban's response alter the immediate outcome or relationship."]
       }
     },
@@ -199,10 +201,14 @@
       "key": "resolution",
       "label": "Resolution",
       "synopsis": "The screenplay has not yet separated aftermath from climax.",
-      "scoreByCriterion": { "dramaticEnergy": 62, "stakes": 80, "characterAgency": 64 },
       "critique": {
         "summary": "A distinct aftermath is not yet embodied by a current Scene.",
-        "evidence": [{ "sceneId": "scene_example3", "text": "The available ending Scene still carries the decisive action rather than a new state." }],
+        "evidence": [
+          {
+            "sceneId": "scene_example3",
+            "text": "The available ending Scene still carries the decisive action rather than a new state."
+          }
+        ],
         "suggestions": ["Add or revise an aftermath Scene that shows what Urban now understands and chooses."]
       }
     }
@@ -213,11 +219,6 @@
       "synopsis": "The sequence frames the cost of the weapon before the bargain.",
       "sceneIds": ["scene_example1", "scene_example2", "scene_example3"],
       "beatRole": "hook",
-      "scoreByCriterion": {
-        "dramaticEnergy": 70,
-        "stakes": 60,
-        "characterAgency": 48
-      },
       "critique": {
         "summary": "A strong pressure sequence with room for clearer agency.",
         "strengths": ["The audience understands that the weapon matters."],
@@ -237,11 +238,13 @@
       "sceneId": "scene_example1",
       "synopsis": "The cannon's impact establishes the cost of Urban's craft.",
       "beatRole": "hook",
-      "scoreByCriterion": {
-        "dramaticEnergy": 72,
-        "stakes": 60,
-        "characterAgency": 42
+      "turn": {
+        "valueAtStake": "Urban's standing",
+        "before": "positive",
+        "after": "negative",
+        "reason": "The cannon's first shot shows what his craft does once someone else owns it, and Urban cannot call it back."
       },
+      "storyLineLevel": "bad",
       "critique": {
         "summary": "The scene is forceful but low on visible agency.",
         "strengths": ["Immediate consequence gives the story scale."],
@@ -259,10 +262,22 @@
       "sceneId": "scene_example2",
       "synopsis": "The patron turns Urban's ambition into an enforceable bargain.",
       "beatRole": "midpoint",
-      "scoreByCriterion": { "dramaticEnergy": 76, "stakes": 78, "characterAgency": 64 },
+      "turn": {
+        "valueAtStake": "Urban's freedom to choose",
+        "before": "negative",
+        "after": "negative",
+        "reason": "The patron repeats his offer and Urban stalls; the scene ends where it began."
+      },
+      "storyLineLevel": "bad",
+      "conflict": "Urban wants time; the patron wants an answer now.",
       "critique": {
         "summary": "The bargain raises scale and moral pressure.",
-        "evidence": [{ "sceneId": "scene_example2", "text": "Resources and leverage arrive together." }],
+        "evidence": [
+          {
+            "sceneId": "scene_example2",
+            "text": "Resources and leverage arrive together."
+          }
+        ],
         "suggestions": ["Force Urban to name what he is accepting."]
       }
     },
@@ -270,12 +285,40 @@
       "sceneId": "scene_example3",
       "synopsis": "The weapon's success makes Urban's responsibility visible.",
       "beatRole": "climax",
-      "scoreByCriterion": { "dramaticEnergy": 90, "stakes": 92, "characterAgency": 70 },
+      "turn": {
+        "valueAtStake": "the city's safety",
+        "before": "positive",
+        "after": "negative",
+        "reason": "The sound of the walls breaking tells Urban his work has turned on the city he hoped to serve."
+      },
+      "storyLineLevel": "worst",
+      "conflict": "Urban against what his own cannon has done.",
       "critique": {
         "summary": "The consequence is powerful and needs a distinct aftermath.",
-        "evidence": [{ "sceneId": "scene_example3", "text": "The wall sequence joins achievement to harm." }],
+        "evidence": [
+          {
+            "sceneId": "scene_example3",
+            "text": "The wall sequence joins achievement to harm."
+          }
+        ],
         "suggestions": ["Separate the final decision from the state that follows it."]
       }
+    }
+  ],
+  "audienceQuestions": [
+    {
+      "key": "own-maker",
+      "question": "Will Urban stay his own maker?",
+      "isMain": true,
+      "raisedInSceneId": "scene_example1",
+      "answeredInSceneId": "scene_example3",
+      "answer": "No. The cannon he cast now belongs to the Sultan and breaks the walls."
+    },
+    {
+      "key": "patron",
+      "question": "What will the patron ask of him in return?",
+      "isMain": false,
+      "raisedInSceneId": "scene_example2"
     }
   ],
   "suggestedScenes": [
@@ -286,14 +329,7 @@
       "title": "The Maker Calculates",
       "purpose": "Give Urban an active choice after the opening pressure.",
       "synopsis": "Urban privately weighs whether his craft can survive without patronage and chooses pursuit over retreat.",
-      "rationale": "This makes the hook personal instead of only situational.",
-      "expectedCriterionChanges": [
-        {
-          "criterionKey": "characterAgency",
-          "direction": "increase",
-          "reason": "The audience sees Urban choose pressure rather than merely experience it."
-        }
-      ]
+      "rationale": "This makes the hook personal instead of only situational."
     }
   ]
 }

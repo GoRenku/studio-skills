@@ -28,7 +28,8 @@ renku screenplay analyze context --project <project-name> --json
 
 The context includes `analysisMethod`, direct Project story metadata, opening content, canonical
 ordered Scenes and stable Block ids, screenplay references for Cast Members,
-Locations, and Props, default criteria, and the active analysis summary.
+Locations, and Props, the Cast (for the story line's Cast Member), and the
+active analysis summary.
 
 Branch before authoring:
 

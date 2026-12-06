@@ -2,25 +2,59 @@
 
 Version 1 uses a three-act model. Be disciplined and useful.
 
-## Measures Are Levels, Not Grades
+The analysis records discrete marks a writer can check against the page and
+disagree with: the main character's story line, what changes in each Scene,
+and the questions the audience waits on. Renku measures where each Scene
+falls in the film and works out the chart and its notes from these marks.
+Never supply positions, minutes or page counts.
 
-Each criterion (`dramaticEnergy`, `stakes`, `characterAgency`) is a `0`–`100`
-**level** of that quality *at that point in the story* — not a quality grade of
-the writing. Read the scene and judge how high that quality actually runs there:
+## The Story Line
 
-- `dramaticEnergy`: how strongly the moment pulls the audience forward.
-- `stakes`: how clearly and how high what can be lost or gained is.
-- `characterAgency`: how much a character's own choice is driving the story.
+Choose the main character whose central value the story tracks, and name that
+value in plain words (Robert McKee: love/hate, freedom/slavery, truth/lie,
+life/death, in this film's own terms). Then name its four levels, best to
+worst, each in 1–4 words specific to this film:
 
-Assign levels so the sequence of scenes traces the real cadence of the script.
-A scene can legitimately be low (a quiet regroup) or high (a confrontation).
-Use the full range; do not cluster everything in a narrow band.
+- `good`: the value as the character wants it, e.g. "understanding his father".
+- `bad`: a lesser loss, e.g. "weary distance".
+- `worse`: the direct opposite, e.g. "estrangement".
+- `worst`: worse than the opposite, McKee's "negation of the negation", e.g.
+  "losing him a stranger".
 
-The Studio chart compares your measured levels against an **expected cadence**
-for a successful three-act screenplay (the ideal rises into the climax and eases
-at the resolution). That ideal lives in the app — you do **not** emit it. Your
-job is only to assess the measured levels and beat placements honestly so the
-gap between measured and ideal is meaningful.
+Set `storyLine.startLevel` to where the value stands before the first Scene,
+and each Scene's `storyLineLevel` to where it stands at the end of that Scene.
+Carry the level forward unchanged through Scenes that don't touch the central
+value. A story that never reaches `worst` is allowed; Renku will note it.
+
+## Scene Turns
+
+For each Scene, name the value at stake in that Scene for whoever drives it
+(1–3 words; it can differ from the central value), and mark its charge at the
+start (`before`) and at the end (`after`): `positive` or `negative`.
+
+- When `before` and `after` differ, the Scene turns. `reason` says, in one
+  plain sentence a writer can check, what changes it.
+- When they are the same, nothing changes. Say so honestly: short inserts,
+  montage pieces and establishing shots usually don't turn. `reason` then
+  says why nothing changes. Do not invent turns.
+- Add `conflict` (who wants what against what, in under 12 words) only when
+  the Scene has one.
+
+## Audience Questions
+
+List the questions the film makes the audience actively wait on across
+Scenes (Noël Carroll's question-and-answer model): each one raised in one
+Scene and answered in the same or a later one, or never.
+
+- Write each `question` as a plain question under 12 words, with a short
+  stable `key` such as `walls-fall`.
+- Set `raisedInSceneId` to where the film first raises it. When it is
+  answered, set both `answeredInSceneId` and `answer` (one short sentence on
+  how). When it is never answered, leave both out.
+- Mark one or two as `isMain`: the major dramatic question or questions. At
+  least one is required. Usually the climax answers it.
+- Aim for the questions a viewer would actually carry: typically 8–25 for a
+  feature, fewer for a short. Skip trivia answered a moment later.
 
 ## Beat Placement
 
@@ -63,7 +97,7 @@ Good evidence:
 
 - Names the specific scene id.
 - Explains what the scene makes visible or fails to make visible.
-- Connects to a score or recommendation.
+- Connects to a turn, a story line level, a question or a recommendation.
 
 Weak evidence:
 
@@ -75,7 +109,7 @@ Weak evidence:
 
 Suggestions should be actionable but not automatic. They should give a later agent enough material to draft a screenplay operation after the user approves.
 
-Suggested scene additions should include purpose, synopsis, rationale, and expected criterion changes.
+Suggested scene additions should include purpose, synopsis, and rationale.
 
 ## Things To Avoid
 
