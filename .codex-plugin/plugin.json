@@ -19,7 +19,7 @@
   "interface": {
     "displayName": "Renku",
     "shortDescription": "Movie-making skills for writers and filmmakers.",
-    "longDescription": "Renku is a filmmaking skills library for Codex and Claude Code. It works with Renku installed on your computer, with Renku Cloud at app.gorenku.com, or with both: the agent works wherever the film you pick lives. To use Renku Cloud, sign in once when your app asks.",
+    "longDescription": "Renku is a filmmaking skills library for Codex and Claude Code. It works with Renku installed on your computer, with Renku Cloud at app.gorenku.com, or with both: the agent works wherever the film you pick lives.",
     "developerName": "Kerem Karatal",
     "category": "Video / Media",
     "capabilities": [

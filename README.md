@@ -253,10 +253,14 @@ maintainer responsibilities.
 (`codex exec`) with the Renku plugin against a local Renku Cloud: the
 Studio checkout's Renku Cloud Worker run locally and a fake media provider, on
 loopback with no sign-in. The agents run without a working `renku` command, as
-on a Renku Cloud user's computer. Each case in `scripts/cloud-evals/cases/` names the design
-cases it proves, its apps, its starting project, the person's request and its
-checks. Pass or fail comes from the project afterwards and the recorded Renku
-and provider calls, never from the transcript.
+on a Renku Cloud user's computer, unless a case puts Renku on the computer
+(`places: this-computer` or `both`): then the terminal's `renku` works on a
+Project Library made in the run's own folder, so no real film is read or
+changed. Each case in `scripts/cloud-evals/cases/` names the design
+cases it proves, its apps, its starting projects, the person's request and its
+checks. Pass or fail comes from the projects afterwards, the recorded Renku and
+provider calls, the `renku` commands run on the computer and the agent's final
+answer, never from the rest of the transcript.
 
 Build the Studio checkout first (`pnpm build` in `../studio`), and be signed
 in to Claude Code and Codex. `--list` shows the cases; `--case <name|id>` and

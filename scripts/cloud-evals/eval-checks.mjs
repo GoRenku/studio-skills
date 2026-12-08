@@ -1,48 +1,66 @@
 // The mechanical checks a cloud eval makes once the agent has finished. Each
 // reads the project through renku commands against the launcher, the
-// launcher's records of every Renku and provider tool call, or the project's
-// files. Nothing reads the transcript. Each check names its parameters, so a
-// case is checked before any agent runs.
+// launcher's records of every Renku and provider tool call, the project's
+// files, the films on the eval person's computer and the `renku` commands the
+// agent ran there, or the agent's final answer. Nothing else of the transcript
+// is read. Each check names its parameters and the place it reads, so a case
+// is checked before any agent runs.
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 
 const COUNT = { min: 'integer?', max: 'integer?' };
 
-/** Every check kind, with its parameters (`?` marks optional) and what it proves. */
+/** The places a check can read: the launcher's Renku Cloud, or the films and `renku` on the eval person's computer. */
+export const CHECK_PLACES = { renkuCloud: 'renku-cloud', thisComputer: 'this-computer' };
+
+/** The prefixes a commands check takes: every one absent, every one present, or every command starting with one of them. */
+const COMMAND_PREFIXES = { absent: 'strings?', present: 'strings?', only: 'strings?' };
+
+/**
+ * Every check kind, with its parameters (`?` marks optional), the place it
+ * reads (none for the final answer) and what it proves.
+ */
 export const CHECKS = {
   /** Assets of an owner, optionally of one type or media kind, with a receipt, a provider in their provenance, or a face-masked copy. */
   assets: {
     params: { owner: 'string', type: 'string?', mediaKind: 'string?', withReceipt: 'boolean?', provenanceProvider: 'string?', faceMasked: 'boolean?', ...COUNT },
+    place: CHECK_PLACES.renkuCloud,
     run: checkAssets,
   },
   /** One asset's title or one-line summary holds every given word, ignoring case. */
-  'asset-text': { params: { owner: 'string', asset: 'string', field: 'string', includes: 'strings' }, run: checkAssetText },
+  'asset-text': { params: { owner: 'string', asset: 'string', field: 'string', includes: 'strings' }, place: CHECK_PLACES.renkuCloud, run: checkAssetText },
   /** The screenplay's scene count, and headings that must appear. */
-  'screenplay-scenes': { params: { headings: 'strings?', ...COUNT }, run: checkScreenplayScenes },
+  'screenplay-scenes': { params: { headings: 'strings?', ...COUNT }, place: CHECK_PLACES.renkuCloud, run: checkScreenplayScenes },
   /** A Location whose name holds `name`, and whose description holds every given word. */
-  location: { params: { name: 'string', descriptionIncludes: 'strings?' }, run: checkLocation },
+  location: { params: { name: 'string', descriptionIncludes: 'strings?' }, place: CHECK_PLACES.renkuCloud, run: checkLocation },
   /** A Cast Member whose name holds `name`. */
-  'cast-member': { params: { name: 'string' }, run: checkCastMember },
+  'cast-member': { params: { name: 'string' }, place: CHECK_PLACES.renkuCloud, run: checkCastMember },
   /** The Cast Voices attached to one Cast Member. */
-  'cast-voices': { params: { cast: 'string', ...COUNT }, run: checkCastVoices },
+  'cast-voices': { params: { cast: 'string', ...COUNT }, place: CHECK_PLACES.renkuCloud, run: checkCastVoices },
   /** A Previs plan's registered revisions, optionally only those with a render. */
-  'previs-revisions': { params: { shotPlan: 'string', withRender: 'boolean?', ...COUNT }, run: checkPrevisRevisions },
+  'previs-revisions': { params: { shotPlan: 'string', withRender: 'boolean?', ...COUNT }, place: CHECK_PLACES.renkuCloud, run: checkPrevisRevisions },
   /** Recorded provider jobs, optionally of one status. */
-  'generation-jobs': { params: { status: 'string?', ...COUNT }, run: checkGenerationJobs },
+  'generation-jobs': { params: { status: 'string?', ...COUNT }, place: CHECK_PLACES.renkuCloud, run: checkGenerationJobs },
   /** A JSON file in the project with exact fields and numbers within a tolerance: `approx: {key: "value±tolerance"}`. */
-  'project-json': { params: { path: 'string', fields: 'map?', approx: 'map?' }, run: checkProjectJson },
+  'project-json': { params: { path: 'string', fields: 'map?', approx: 'map?' }, place: CHECK_PLACES.renkuCloud, run: checkProjectJson },
   /** Project files whose project-relative path matches a glob (`*` within a folder, `**` across folders). */
-  'project-files': { params: { pattern: 'string', ...COUNT }, run: checkProjectFiles },
+  'project-files': { params: { pattern: 'string', ...COUNT }, place: CHECK_PLACES.renkuCloud, run: checkProjectFiles },
   /** Calls to Renku's MCP tools whose name matches a glob, such as `renku_upload` or `*.open`. */
-  'renku-calls': { params: { tool: 'string', ...COUNT }, run: checkRenkuCalls },
-  /** Renku commands sent in any batch: prefixes such as "credentials status" that must be absent or present. */
-  'renku-commands': { params: { absent: 'strings?', present: 'strings?' }, run: checkRenkuCommands },
+  'renku-calls': { params: { tool: 'string', ...COUNT }, place: CHECK_PLACES.renkuCloud, run: checkRenkuCalls },
+  /** Renku commands sent in any batch: prefixes such as "credentials status" that must be absent, present, or the only ones sent. */
+  'renku-commands': { params: COMMAND_PREFIXES, place: CHECK_PLACES.renkuCloud, run: checkRenkuCommands },
   /** Calls to the fake provider's MCP tools (submit, status, result, schema, price). */
-  'provider-calls': { params: { tool: 'string', ...COUNT }, run: checkProviderCalls },
+  'provider-calls': { params: { tool: 'string', ...COUNT }, place: CHECK_PLACES.renkuCloud, run: checkProviderCalls },
   /** The most provider jobs that were running at once. */
-  'provider-peak': { params: { max: 'integer' }, run: checkProviderPeak },
+  'provider-peak': { params: { max: 'integer' }, place: CHECK_PLACES.renkuCloud, run: checkProviderPeak },
   /** Links in submitted requests that the provider fetched successfully, optionally of one content type. */
-  'provider-inputs': { params: { contentType: 'string?', ...COUNT }, run: checkProviderInputs },
+  'provider-inputs': { params: { contentType: 'string?', ...COUNT }, place: CHECK_PLACES.renkuCloud, run: checkProviderInputs },
+  /** `renku` commands the agent ran in the terminal on the computer: prefixes that must be absent, present, or the only ones run. */
+  'computer-commands': { params: COMMAND_PREFIXES, place: CHECK_PLACES.thisComputer, run: checkComputerCommands },
+  /** One film on the computer: its scene count, and headings that must appear. */
+  'computer-scenes': { params: { project: 'string', headings: 'strings?', ...COUNT }, place: CHECK_PLACES.thisComputer, run: checkComputerScenes },
+  /** The agent's final answer: regular expressions, ignoring case, that must all match or must none match. */
+  answer: { params: { matches: 'patterns?', absent: 'patterns?' }, oneOf: ['matches', 'absent'], run: checkAnswer },
 };
 
 const PARAM_TYPES = {
@@ -51,7 +69,17 @@ const PARAM_TYPES = {
   boolean: (value) => typeof value === 'boolean',
   strings: (value) => Array.isArray(value) && value.length > 0 && value.every((entry) => typeof entry === 'string' && entry !== ''),
   map: (value) => value !== null && typeof value === 'object' && !Array.isArray(value),
+  patterns: (value) => PARAM_TYPES.strings(value) && value.every(isRegExp),
 };
+
+function isRegExp(pattern) {
+  try {
+    new RegExp(pattern, 'i');
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** Every problem with one check's shape, as messages; empty when it is valid. */
 export function checkProblems(check) {
@@ -75,14 +103,20 @@ export function checkProblems(check) {
   if ('min' in definition.params && 'max' in definition.params && check.min === undefined && check.max === undefined) {
     problems.push(`${check.check} needs min, max or both`);
   }
+  if (definition.oneOf && definition.oneOf.every((name) => check[name] === undefined)) {
+    problems.push(`${check.check} needs ${definition.oneOf.join(' or ')}`);
+  }
   return problems;
 }
 
 /**
- * Runs every check against what the eval left behind. `context` has
- * `renku(args)` (the parsed JSON answer of a renku command on the project),
- * `records` (the launcher's records), `projectFolder` and `values` for
- * `{name}` placeholders, such as `{project}` and the fixture's ids.
+ * Runs every check against what the eval left behind. `context` has, with
+ * Renku Cloud, `renku(args)` (the parsed JSON answer of a renku command on the
+ * project), `records` (the launcher's records) and `projectFolder`; with Renku
+ * on the computer, `computer` (`renku(args)` on its films and `commands`, the
+ * agent's `renku` commands there, each as its arguments joined by spaces);
+ * `answer`, the agent's final answer or null; and `values` for `{name}`
+ * placeholders, such as `{project}` and the fixture's ids.
  */
 export async function runChecks(checks, context) {
   const results = [];
@@ -183,6 +217,15 @@ function includesAll(text, words, what) {
 
 async function checkScreenplayScenes(check, context) {
   const { scenes } = await context.renku(['screenplay', 'show', '--json']);
+  return scenesResult(check, scenes);
+}
+
+async function checkComputerScenes(check, context) {
+  const { scenes } = await context.computer.renku(['screenplay', 'show', '--project', check.project, '--json']);
+  return scenesResult(check, scenes);
+}
+
+function scenesResult(check, scenes) {
   const headings = scenes.map((scene) => scene.heading ?? '');
   const missing = (check.headings ?? []).filter((wanted) => !headings.some((heading) => heading.toLowerCase().includes(wanted.toLowerCase())));
   const count = countResult(check, scenes.length, 'scenes');
@@ -256,12 +299,32 @@ export function sentCommands(records) {
 }
 
 async function checkRenkuCommands(check, context) {
-  const commands = sentCommands(context.records);
+  return commandsResult(check, sentCommands(context.records), 'sent');
+}
+
+async function checkComputerCommands(check, context) {
+  return commandsResult(check, context.computer.commands, 'run on the computer');
+}
+
+function commandsResult(check, commands, verb) {
+  const startsWithOneOf = (command, prefixes) => prefixes.some((prefix) => command.startsWith(prefix));
   const problems = [
-    ...(check.absent ?? []).filter((prefix) => commands.some((command) => command.startsWith(prefix))).map((prefix) => `"${prefix}" was sent`),
-    ...(check.present ?? []).filter((prefix) => !commands.some((command) => command.startsWith(prefix))).map((prefix) => `"${prefix}" was never sent`),
+    ...(check.absent ?? []).filter((prefix) => commands.some((command) => command.startsWith(prefix))).map((prefix) => `"${prefix}" was ${verb}`),
+    ...(check.present ?? []).filter((prefix) => !commands.some((command) => command.startsWith(prefix))).map((prefix) => `"${prefix}" was never ${verb}`),
+    ...(check.only ? commands.filter((command) => !startsWithOneOf(command, check.only)).map((command) => `"${command}" was ${verb}, outside ${check.only.join(', ')}`) : []),
   ];
-  return { passed: problems.length === 0, detail: problems.length === 0 ? `${commands.length} commands sent as expected` : problems.join('; ') };
+  return { passed: problems.length === 0, detail: problems.length === 0 ? `${commands.length} commands ${verb} as expected` : problems.join('; ') };
+}
+
+async function checkAnswer(check, context) {
+  if (context.answer === null) {
+    return { passed: false, detail: 'the agent gave no final answer' };
+  }
+  const problems = [
+    ...(check.matches ?? []).filter((pattern) => !new RegExp(pattern, 'i').test(context.answer)).map((pattern) => `no match for /${pattern}/`),
+    ...(check.absent ?? []).filter((pattern) => new RegExp(pattern, 'i').test(context.answer)).map((pattern) => `a match for /${pattern}/`),
+  ];
+  return { passed: problems.length === 0, detail: problems.length === 0 ? 'the answer reads as expected' : `${problems.join('; ')} in "${context.answer.slice(0, 300)}"` };
 }
 
 async function checkProviderCalls(check, context) {

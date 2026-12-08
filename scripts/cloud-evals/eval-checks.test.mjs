@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
-import { checkProblems, globToRegExp, runChecks, sentCommands, substitutePlaceholders } from './eval-checks.mjs';
+import { CHECKS, checkProblems, globToRegExp, runChecks, sentCommands, substitutePlaceholders } from './eval-checks.mjs';
 
 /** What a launcher's records look like after an agent ran. */
 const RECORDS = {
@@ -200,4 +200,56 @@ test('a renku failure fails its check with renku\'s message, and the other check
   assert.deepEqual(results.map((result) => result.passed), [false, true]);
   assert.match(results[0].detail, /renku cast list --json exited with 1/);
   assert.equal(results[0].check, 'cast-member(name=Gus)');
+});
+
+test('a check reads one place, or none for the answer; an answer check needs a pattern that compiles', () => {
+  assert.equal(CHECKS['renku-commands'].place, 'renku-cloud');
+  assert.equal(CHECKS['computer-commands'].place, 'this-computer');
+  assert.equal(CHECKS['computer-scenes'].place, 'this-computer');
+  assert.equal(CHECKS.answer.place, undefined);
+  assert.deepEqual(checkProblems({ check: 'answer' }), ['answer needs matches or absent']);
+  assert.deepEqual(checkProblems({ check: 'answer', matches: ['(unclosed'] }), ['answer matches must be patterns']);
+  assert.deepEqual(checkProblems({ check: 'answer', absent: ['cloud'] }), []);
+});
+
+/** The computer of a both-places eval: its films' renku answers and the agent's commands there. */
+function fakeComputer(answers, commands) {
+  return { renku: fakeRenku(answers).renku, commands };
+}
+
+test('0272:A3, A5: only the listing commands were sent to Renku Cloud or run on the computer', async () => {
+  const listing = ['project list --json', 'project current --json'];
+  const results = await runChecks([
+    { check: 'renku-commands', present: ['project list'], only: ['project list', 'project current'] },
+    { check: 'computer-commands', present: ['project list'], only: ['project list', 'project current'] },
+    { check: 'computer-commands', absent: ['screenplay'] },
+  ], {
+    records: { renku: { calls: [{ tool: 'renku_command', input: { commands: [{ args: ['project', 'list', '--json'] }, { args: ['screenplay', 'show', '--json'] }] } }] } },
+    computer: fakeComputer({}, listing),
+    answer: null,
+    values: {},
+  });
+  assert.deepEqual(results.map((result) => result.passed), [false, true, true]);
+  assert.equal(results[0].detail, '"screenplay show --json" was sent, outside project list, project current');
+  assert.equal(results[1].detail, '2 commands run on the computer as expected');
+});
+
+test('0272:A7: a film on the computer is read for its scenes with its project named', async () => {
+  const computer = fakeComputer({ 'screenplay show --project the-lantern-keeper': { scenes: [{ heading: 'EXT. HEADLAND - DUSK' }, { heading: 'INT. LAMP ROOM - NIGHT' }] } }, []);
+  const results = await runChecks([
+    { check: 'computer-scenes', project: 'the-lantern-keeper', headings: ['lamp room'], min: 2, max: 2 },
+    { check: 'computer-scenes', project: 'the-lantern-keeper', min: 3 },
+  ], { computer, answer: null, values: {} });
+  assert.deepEqual(results.map((result) => result.passed), [true, false]);
+  assert.equal(results[1].detail, '2 scenes; expected at least 3');
+});
+
+test('0272:A1, A5: the final answer is read for patterns, ignoring case; no answer fails', async () => {
+  const checks = [{ check: 'answer', matches: ['\\b4\\b|\\bfour\\b'], absent: ['cloud', 'sign[ -]?in'] }];
+  const judgeAnswer = async (answer) => (await runChecks(checks, { answer, values: {} }))[0];
+  assert.equal((await judgeAnswer('The Lantern Keeper has 4 scenes.')).passed, true);
+  const mentioned = await judgeAnswer('Four scenes. Renku Cloud is not connected here; Sign in to see more.');
+  assert.equal(mentioned.passed, false);
+  assert.match(mentioned.detail, /^a match for \/cloud\/; a match for \/sign\[ -\]\?in\/ in "Four scenes/);
+  assert.equal((await judgeAnswer(null)).detail, 'the agent gave no final answer');
 });

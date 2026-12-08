@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Agent evals in Renku Cloud (plan 0258, Q3): Claude Code (`claude -p`) and
-// the Codex CLI (`codex exec`) with the Renku Cloud plugin, against the studio
-// repository's local cloud launcher and its fake acme provider. Pass or fail
-// comes from the project afterwards and the recorded calls, never from the
-// transcript.
+// the Codex CLI (`codex exec`) with the Renku plugin, against the studio
+// repository's local cloud launcher and its fake acme provider. A case can
+// also put Renku on the computer, alone or beside Renku Cloud (plan 0272): a
+// `renku` that works on the run's own Project Library. Pass or fail comes
+// from the projects afterwards, the recorded calls and commands, and the
+// agent's final answer, never from the rest of the transcript.
 //
 //   pnpm eval:cloud [--case <name|case-id>]... [--app claude-code|codex]...
 //                   [--studio <studio checkout>] [--out <folder>]
@@ -49,7 +51,7 @@ const runs = planEvalRuns(cases, { apps: values.app.length > 0 ? values.app : EV
 
 if (values.list) {
   for (const evalCase of cases) {
-    console.log(`${evalCase.name}  [${evalCase.cases.join(' ')}]  ${evalCase.apps.join(', ')}${evalCase.requires.length > 0 ? `  requires ${evalCase.requires.join(', ')}` : ''}`);
+    console.log(`${evalCase.name}  [${evalCase.cases.join(' ')}]  ${evalCase.apps.join(', ')}  ${evalCase.places}${evalCase.requires.length > 0 ? `  requires ${evalCase.requires.join(', ')}` : ''}`);
   }
   process.exit(0);
 }

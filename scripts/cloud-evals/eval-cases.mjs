@@ -1,27 +1,76 @@
 // Cloud eval cases: one Markdown file each in cases/, whose front matter says
-// which design cases it proves, which apps run it, the project it starts
-// from, the person's request and the checks that judge it.
+// which design cases it proves, which apps run it, where Renku runs for the
+// agent, the projects it starts from, the person's request and the checks
+// that judge it.
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { checkProblems } from './eval-checks.mjs';
+import { COMPUTER_LIBRARIES } from './computer-library.mjs';
+import { CHECK_PLACES, CHECKS, checkProblems } from './eval-checks.mjs';
 import { FrontMatterError, splitFrontMatter } from './front-matter.mjs';
 
 /** The AI apps an eval can run in. */
 export const EVAL_APPS = ['claude-code', 'codex'];
 
-/** A case id from the parity design: a section letter and a number, such as M2. */
-const CASE_ID = /^[A-M]\d{1,2}$/;
+/**
+ * Where Renku runs for the agent, by a case's `places`: the launcher's Renku
+ * Cloud, the films on the eval person's computer, or both. A case without
+ * `places` runs in Renku Cloud only.
+ */
+export const PLACES = {
+  'renku-cloud': [CHECK_PLACES.renkuCloud],
+  'this-computer': [CHECK_PLACES.thisComputer],
+  both: [CHECK_PLACES.renkuCloud, CHECK_PLACES.thisComputer],
+};
+
+/**
+ * A case id from the parity design, a section letter and a number such as
+ * M2, or from a plan's case matrix, the plan's number and the id, such as
+ * 0272:A5.
+ */
+const CASE_ID = /^(?:\d{4}:)?[A-M]\d{1,2}$/;
 
 const FIELDS = {
   cases: (value) => isStringList(value) && value.every((id) => CASE_ID.test(id)) || 'must list design case ids such as [M2, E1]',
   apps: (value) => isStringList(value) && value.every((app) => EVAL_APPS.includes(app)) || `must list apps from ${EVAL_APPS.join(', ')}`,
-  fixture: (value) => typeof value === 'string' && value !== '' || 'must name a launcher fixture',
+  places: (value) => value === undefined || Object.hasOwn(PLACES, value) || `must be one of ${Object.keys(PLACES).join(', ')}`,
+  fixture: (value) => value === undefined || typeof value === 'string' && value !== '' || 'must name a launcher fixture',
+  computerLibrary: (value) => value === undefined || Object.hasOwn(COMPUTER_LIBRARIES, value) || `must be one of ${Object.keys(COMPUTER_LIBRARIES).join(', ')}`,
   agentFiles: (value) => value === undefined || isStringList(value) || 'must list agent file set names',
   requires: (value) => value === undefined || isStringList(value) || 'must list programs the eval needs on this computer',
   providerJobMs: (value) => value === undefined || Number.isInteger(value) && value >= 0 || 'must be a whole number of milliseconds',
   request: (value) => typeof value === 'string' && value.trim() !== '' || 'must be the person\'s request',
+  expectsQuestion: (value) => value === undefined || typeof value === 'boolean' || 'must be true or false',
   checks: (value) => Array.isArray(value) && value.length > 0 || 'must list at least one check',
 };
+
+/** The fields that only one place gives meaning to; each is required or refused by the case's `places`. */
+const PLACE_FIELDS = [
+  { field: 'fixture', place: CHECK_PLACES.renkuCloud, required: 'fixture must name a launcher fixture' },
+  { field: 'agentFiles', place: CHECK_PLACES.renkuCloud },
+  { field: 'providerJobMs', place: CHECK_PLACES.renkuCloud },
+  { field: 'computerLibrary', place: CHECK_PLACES.thisComputer, required: `computerLibrary must be one of ${Object.keys(COMPUTER_LIBRARIES).join(', ')}` },
+];
+
+/** Every problem with what a case's `places` asks of its other fields and checks. */
+function placeProblems(data) {
+  const places = PLACES[data.places ?? 'renku-cloud'];
+  if (!places) return [];
+  const problems = [];
+  for (const { field, place, required } of PLACE_FIELDS) {
+    if (places.includes(place)) {
+      if (required && data[field] === undefined) problems.push(required);
+    } else if (data[field] !== undefined) {
+      problems.push(`${field} needs ${place} in places`);
+    }
+  }
+  if (Array.isArray(data.checks)) {
+    data.checks.forEach((check, index) => {
+      const place = CHECKS[check?.check]?.place;
+      if (place && !places.includes(place)) problems.push(`checks[${index}]: ${check.check} reads ${place}, which places does not give`);
+    });
+  }
+  return problems;
+}
 
 export class EvalCaseError extends Error {
   constructor(file, problems) {
@@ -51,6 +100,7 @@ export function parseEvalCase(text, file) {
   if (Array.isArray(data.checks)) {
     data.checks.forEach((check, index) => problems.push(...checkProblems(check).map((problem) => `checks[${index}]: ${problem}`)));
   }
+  problems.push(...placeProblems(data));
   if (problems.length > 0) {
     throw new EvalCaseError(file, problems);
   }
@@ -60,11 +110,14 @@ export function parseEvalCase(text, file) {
     title: /^#\s+(.+)$/m.exec(body)?.[1]?.trim() ?? path.basename(file, '.md'),
     cases: data.cases,
     apps: data.apps,
+    places: data.places ?? 'renku-cloud',
     fixture: data.fixture,
+    computerLibrary: data.computerLibrary,
     agentFiles: data.agentFiles ?? [],
     requires: data.requires ?? [],
     providerJobMs: data.providerJobMs,
     request: data.request,
+    expectsQuestion: data.expectsQuestion ?? false,
     checks: data.checks,
   };
 }

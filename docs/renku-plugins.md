@@ -44,7 +44,7 @@ never read.
 | Part | Codex | Claude Code |
 |---|---|---|
 | Skills | every skill in `skills/` | the same |
-| `renku-cloud` connection | `https://app.gorenku.com/mcp`, with the plugin version in `http_headers` | the same address, with `headersHelper: cat renku-plugin-version.json` |
+| `renku-cloud` connection | `https://app.gorenku.com/mcp`, with the plugin version in `http_headers` | the same address, with `headersHelper: cat renku-plugin-version.json`; on a computer with Renku, left out of the folder Claude reads until `renku cloud sign-in` (see [Keeping Both Apps Quiet](#keeping-both-apps-quiet)) |
 | `renku` connection | `renku studio mcp` on the computer, for the review panels, shipped with `"enabled": false` | none: Claude runs `renku` commands in the terminal and shows no panels |
 
 The skills load whether or not the person signs in to Renku Cloud. Each
@@ -53,11 +53,17 @@ skill's **Where Renku Runs** section tells the agent where to work:
 - Renku Cloud is available when the Renku Cloud tools (`renku_command`,
   `renku_upload`, `renku_download`, `renku_view`, `renku_guide`) are present.
   The computer is available when the `renku` command runs.
-- With one place, the agent uses it and doesn't mention the other. With both,
-  it lists the films in each place (`project list --json`) and reads each
-  place's current film (`project current --json`). It works where the film
-  the person names is; when they name none, it shows both places' films,
-  current ones marked, and asks which one.
+- With one place, the agent uses it and says nothing about the other: no note
+  that it is not connected, no caveat about films kept there, no suggestion to
+  sign in.
+- With both, the agent first lists the films in each place
+  (`project list --json`) and reads each place's current film
+  (`project current --json`), before any other command, also when the person
+  names a film. A film in one place is worked on there, and its commands never
+  run in the other place. A film whose title or project name is in both places
+  makes the agent say so and ask which one before it reads or changes
+  anything. When no film is named, it shows both places' films, current ones
+  marked, and asks which one.
 - Renku Cloud's MCP instructions carry the same rule, so an agent that has
   opened no skill, for a quick question, still checks both places.
 - The section ends with the plugin version the skills ship in ("These skills
@@ -70,7 +76,7 @@ skill's **Where Renku Runs** section tells the agent where to work:
   Connect steps.
 - While working on the computer, it doesn't bring up Renku Cloud unless asked.
 
-## Keeping Codex Quiet
+## Keeping Both Apps Quiet
 
 Codex starts every switched-on connection at each new thread. It warns about
 one that can't start, or that nobody signed in to: "The renku-cloud MCP
@@ -91,23 +97,49 @@ through Codex's own `config/value/write` request to `codex app-server`, so
 Codex edits its own `config.toml`. A running Codex picks up a changed switch
 at its next new thread.
 
-Claude Code names a connection that needs sign-in once, at the first session,
-and doesn't repeat it. Claude's connection stays on for everyone, because
-switching it off would also break Connect on claude.ai.
+Claude has no per-connection switch a person's setup can write without editing
+a Claude settings file, and an agent told that `renku-cloud` needs sign-in
+brings it up on ordinary questions about films on the computer. Claude loads a
+plugin added from a local folder in place, at every session start, so on a
+computer with Renku installed the connection is kept out of the folder Claude
+reads:
+
+| This computer | `renku-cloud` in Renku's Claude folder |
+|---|---|
+| Renku only | left out by Renku's setup |
+| Both | put in by `renku cloud sign-in`, or kept by setup when Claude reports it signed in |
+| Both, after `renku cloud sign-out` | taken out |
+
+Renku's setup builds that folder, `<install folder>/plugins/claude/renku`,
+from its clean clone of `GoRenku/renku-plugin` in
+`<install folder>/plugins/claude/source`. It is the published plugin, with the
+same name, version and skills; the one difference is that the connection file
+has no `renku-cloud` entry until `renku cloud sign-in`. `renku cloud sign-out`
+takes the entry out again. A Claude session started after the change reads it.
+Renku never edits a Claude settings file: Claude's settings change only
+through Claude's own `claude plugin` and `claude mcp` commands.
+
+A plugin added on the Plugins page of claude.ai or the Claude desktop app, with
+no Renku on the computer, carries the connection as published, so Connect
+works there.
 
 ## How People Install It
 
 | Case | What they do |
 |---|---|
-| Renku on the computer | Install Renku. Its setup adds the marketplace `GoRenku/renku-plugin` and installs `renku@renku` in Codex and Claude Code. Then it sets Codex's switches. |
+| Renku on the computer | Install Renku. Its setup adds the marketplace `GoRenku/renku-plugin` to Codex and Renku's own folder to Claude Code, and installs `renku@renku` in both. Then it sets Codex's switches. Neither app mentions Renku Cloud. |
 | Renku Cloud, Claude app | The Plugins page: Add → Add marketplace `GoRenku/renku-plugin`, then add Renku, then Connect on its Connectors tab. Once Renku is in Anthropic's directory, Discover finds it without the marketplace step. |
 | Renku Cloud, ChatGPT app | Add the marketplace `GoRenku/renku-plugin`, install Renku, sign in when the app asks, start a new chat. |
-| Adding Renku Cloud to a computer with Renku | `renku cloud sign-in`. It signs Renku in, switches `renku-cloud` on in Codex, and opens Codex's and Claude Code's Renku Cloud sign-in. |
+| Adding Renku Cloud to a computer with Renku | `renku cloud sign-in`. It signs Renku in, switches `renku-cloud` on in Codex, puts the connection into Renku's Claude folder, and opens Codex's and Claude Code's Renku Cloud sign-in. Start a new session afterwards. |
 | Terminal | `claude plugin marketplace add GoRenku/renku-plugin`, `claude plugin install renku@renku`, `claude mcp login plugin:renku:renku-cloud`; `codex plugin marketplace add GoRenku/renku-plugin`, `codex plugin add renku@renku`, `codex mcp login renku-cloud`. |
 
 Renku's installer keeps its own clone of `GoRenku/renku-plugin` for Claude
-(studio ADR 0110) and adds the GitHub marketplace for Codex. `renku update`
-and `renku update skills` refresh both.
+(studio ADR 0110), builds the folder Claude reads from it, and adds the GitHub
+marketplace for Codex. `renku update` and `renku update skills` refresh all
+of them. When Claude already has the marketplace `renku` from
+`GoRenku/renku-plugin` on GitHub, because the person added Renku Cloud first,
+setup replaces it with Renku's folder and keeps Renku Cloud in when Claude
+reports it signed in.
 
 ## Files In This Repository
 

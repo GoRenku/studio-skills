@@ -17,15 +17,21 @@ Renku runs in one of two places, and a person may use both:
   computer.
 - **This computer**, when the `renku` command runs in the terminal.
 
-With one place available, use it and don't mention the other. With both, list
-the films in each place with `project list --json` and read each place's
-current film with `project current --json`, through `renku_command` for Renku
-Cloud and in the terminal for this computer. Work where the film the person
-names is. When they name none, show the films of both places, labelled Renku
-Cloud and This computer with each current film marked, and ask which one. Keep
-that place for the rest of the task. In Codex, open review panels from the
-connection of the film's place: `renku-cloud` for Renku Cloud, `renku` for this
-computer.
+With one place available, use it and say nothing about the other: no note that
+it is not connected, no caveat that films kept there are not shown, and no
+suggestion to sign in. A person with one place has only that one.
+
+With both, first list the films in each place with `project list --json` and
+read each place's current film with `project current --json`, through
+`renku_command` for Renku Cloud and in the terminal for this computer. Do this
+before any other command, also when the person names a film. The named film is
+in one place: work there, and never run its commands in the other place. It is
+in both places, by title or project name: say so and ask which one before
+reading or changing anything. No film is named: show the films of both places,
+labelled Renku Cloud and This computer with each current film marked, and ask
+which one. Keep that place for the rest of the task. In Codex, open review
+panels from the connection of the film's place: `renku-cloud` for Renku Cloud,
+`renku` for this computer.
 
 While working on this computer, don't bring up Renku Cloud unless the person
 asks for it, even when the app reports that its connection needs sign-in.

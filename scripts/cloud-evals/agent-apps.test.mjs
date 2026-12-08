@@ -3,9 +3,9 @@ import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { AGENT_APPS, CLAUDE_CODE_SETTINGS, claudeCodeArguments, codexArguments } from './agent-apps.mjs';
+import { AGENT_APPS, CLAUDE_CODE_SETTINGS, claudeCodeArguments, claudeCodeFinalAnswer, codexArguments } from './agent-apps.mjs';
 import { launcherArguments } from './cloud-launcher.mjs';
-import { withRenkuAddress } from './cloud-plugin.mjs';
+import { withoutRenkuCloud, withRenkuAddress } from './cloud-plugin.mjs';
 import { evalPrompt, UNATTENDED_NOTE } from './eval-run.mjs';
 import { findProgram } from './local-programs.mjs';
 
@@ -39,11 +39,51 @@ test('Codex runs exec in its workspace sandbox, without the person\'s config, wi
     'sandbox_workspace_write.network_access=true',
     'approval_policy="never"',
     'mcp_servers.renku-cloud.url="http://127.0.0.1:5001/mcp"',
+    'mcp_servers.renku-cloud.default_tools_approval_mode="approve"',
     'mcp_servers.acme-media.url="http://127.0.0.1:5002/mcp"',
+    'mcp_servers.acme-media.default_tools_approval_mode="approve"',
   ]);
   assert.equal(args.at(-1), 'Do it.');
   assert.ok(!args.includes('--model'));
   assert.ok(!args.some((arg) => /dangerously/.test(arg)));
+});
+
+test('with Renku on the computer, both apps may write in its folder; without Renku Cloud, Codex gets no MCP server', () => {
+  const claude = claudeCodeArguments({ prompt: 'Go.', pluginFolder: '/run/plugin', mcpConfigFile: '/run/mcp.json', writableFolders: ['/run/computer'] });
+  assert.deepEqual(claude.slice(claude.indexOf('--add-dir'), claude.indexOf('--add-dir') + 3), ['--add-dir', '/run/plugin', '/run/computer']);
+  const codex = codexArguments({ prompt: 'Go.', workspace: '/run/workspace', mcpUrl: null, providerMcpUrl: null, writableFolders: ['/run/computer'], lastMessageFile: '/run/codex-last-message.txt' });
+  assert.equal(codex[codex.indexOf('--add-dir') + 1], '/run/computer');
+  assert.equal(codex[codex.indexOf('--output-last-message') + 1], '/run/codex-last-message.txt');
+  assert.ok(!codex.some((arg) => arg.startsWith('mcp_servers.')));
+  assert.equal(codex.at(-1), 'Go.');
+});
+
+test('each app\'s final answer: Claude Code\'s last result event, Codex\'s last message file', async () => {
+  const transcript = [
+    JSON.stringify({ type: 'assistant', message: { content: [] } }),
+    JSON.stringify({ type: 'result', result: 'The Lantern Keeper has 4 scenes.' }),
+    '{"type":"assistant","mess',
+  ].join('\n');
+  assert.equal(claudeCodeFinalAnswer(transcript), 'The Lantern Keeper has 4 scenes.');
+  assert.equal(claudeCodeFinalAnswer(JSON.stringify({ type: 'assistant' })), null);
+  const runFolder = await mkdtemp(path.join(os.tmpdir(), 'cloud-eval-answer-'));
+  try {
+    assert.equal(await AGENT_APPS.codex.finalAnswer({ runFolder }), null);
+    await writeFile(path.join(runFolder, 'codex-last-message.txt'), 'Which Small Film?');
+    assert.equal(await AGENT_APPS.codex.finalAnswer({ runFolder }), 'Which Small Film?');
+  } finally {
+    await rm(runFolder, { recursive: true, force: true });
+  }
+});
+
+test('without Renku Cloud, Claude Code\'s MCP config is empty', async () => {
+  const runFolder = await mkdtemp(path.join(os.tmpdir(), 'cloud-eval-apps-'));
+  try {
+    await AGENT_APPS['claude-code'].prepare({ runFolder, workspace: runFolder, pluginFolder: runFolder, addresses: null, writableFolders: [], prompt: 'Go.', options: {} });
+    assert.deepEqual(JSON.parse(await readFile(path.join(runFolder, 'claude-mcp.json'), 'utf8')), { mcpServers: {} });
+  } finally {
+    await rm(runFolder, { recursive: true, force: true });
+  }
 });
 
 test('preparing an eval writes Claude Code\'s MCP config and gives Codex the plugin\'s skills', async () => {
@@ -54,7 +94,7 @@ test('preparing an eval writes Claude Code\'s MCP config and gives Codex the plu
     await writeFile(path.join(pluginFolder, 'skills', 'media-producer', 'SKILL.md'), '# Media Producer\n');
     const workspace = path.join(runFolder, 'workspace');
     await mkdir(workspace);
-    const setup = { runFolder, workspace, pluginFolder, addresses: ADDRESSES, prompt: 'Go.', options: {} };
+    const setup = { runFolder, workspace, pluginFolder, addresses: ADDRESSES, writableFolders: [], prompt: 'Go.', options: {} };
 
     const claude = await AGENT_APPS['claude-code'].prepare(setup);
     const codex = await AGENT_APPS.codex.prepare(setup);
@@ -76,6 +116,11 @@ test('the plugin copy points its renku-cloud server at the launcher and keeps ev
   assert.throws(() => withRenkuAddress({ mcpServers: { 'renku-cloud': { type: 'stdio' } } }, ADDRESSES.mcpUrl), /SKILLS_CLOUD_EVAL030/);
 });
 
+test('the plugin copy for Renku on the computer only leaves the renku-cloud server out, as Renku\'s Claude folder does', () => {
+  const config = { mcpServers: { 'renku-cloud': { type: 'http', url: 'https://app.gorenku.com/mcp', headersHelper: 'cat renku-plugin-version.json' } } };
+  assert.deepEqual(withoutRenkuCloud(config), { mcpServers: {} });
+});
+
 test('the launcher runs with the eval\'s fixture, files and job length', () => {
   const args = launcherArguments({ studioRoot: '/studio', fixture: 'small-film-acme', workspace: '/run/workspace', skillsRoot: '/skills', agentFiles: ['harbor-sheets', 'voice-samples'], providerJobMs: 8000 });
   assert.deepEqual(args, [
@@ -90,6 +135,10 @@ test('the launcher runs with the eval\'s fixture, files and job length', () => {
 test('the prompt fills required programs\' paths and ends with the unattended note', () => {
   const prompt = evalPrompt({ request: 'Render with Blender at {blender}.' }, { blender: '/Applications/Blender.app/Contents/MacOS/Blender' });
   assert.equal(prompt, `Render with Blender at /Applications/Blender.app/Contents/MacOS/Blender.\n\n${UNATTENDED_NOTE}`);
+});
+
+test('a case that expects a question to the person goes without the unattended note', () => {
+  assert.equal(evalPrompt({ request: 'How many scenes does Small Film have?', expectsQuestion: true }, {}), 'How many scenes does Small Film have?');
 });
 
 test('a program is found on PATH or at its known install location', async () => {
