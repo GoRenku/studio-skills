@@ -1,6 +1,6 @@
 {
   "name": "renku",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Renku filmmaking skills, with Renku on your computer, in Renku Cloud, or both.",
   "author": {
     "name": "Kerem Karatal"

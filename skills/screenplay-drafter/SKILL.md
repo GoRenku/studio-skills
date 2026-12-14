@@ -48,7 +48,7 @@ When the person asks for Renku Cloud and its tools are missing:
   `renku-cloud` in Settings → MCP servers; in the Codex CLI, run
   `codex mcp login renku-cloud`.
 
-These skills come from version 0.6.0 of the Renku plugin.
+These skills come from version 0.7.0 of the Renku plugin.
 
 ## Renku Cloud
 

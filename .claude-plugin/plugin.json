@@ -1,7 +1,7 @@
 {
   "name": "renku",
   "description": "Renku filmmaking skills for screenplays, casting, locations, shot planning, previs and media. Works with Renku on your computer and with Renku Cloud (invite only).",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "author": {
     "name": "Kerem Karatal"
   },
